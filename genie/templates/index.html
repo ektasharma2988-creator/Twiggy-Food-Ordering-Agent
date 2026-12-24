@@ -1,0 +1,402 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Twiggy - Your AI Food Assistant</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #fff8f0;
+            min-height: 100vh;
+            color: #292524;
+        }
+
+        header {
+            background: #f97316;
+            color: white;
+            padding: 20px 7%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 3px 12px #0002;
+        }
+
+        .logo {
+            font-size: 27px;
+            font-weight: bold;
+        }
+
+        .logo span {
+            color: #ffedc2;
+        }
+
+        .status {
+            font-size: 13px;
+            background: #ffffff25;
+            padding: 9px 15px;
+            border-radius: 20px;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: 35px auto;
+            padding: 0 18px;
+        }
+
+        .welcome {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .welcome h1 span {
+            color: #f97316;
+        }
+
+        .welcome p {
+            color: #78716c;
+            line-height: 1.6;
+        }
+
+        .chat-container {
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 8px 35px #00000012;
+            overflow: hidden;
+            border: 1px solid #fed7aa;
+        }
+
+        .chat-header {
+            padding: 18px 22px;
+            background: #fff1e6;
+            border-bottom: 1px solid #fed7aa;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .avatar {
+            width: 43px;
+            height: 43px;
+            background: #f97316;
+            color: white;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 23px;
+        }
+
+        .chat-header h3 {
+            font-size: 16px;
+        }
+
+        .chat-header p {
+            color: #78716c;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+        #messages {
+            height: 410px;
+            overflow-y: auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 17px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 14px 17px;
+            border-radius: 15px;
+            line-height: 1.6;
+            font-size: 14px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .bot {
+            background: #fff1e6;
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+        }
+
+        .user {
+            background: #f97316;
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        .typing {
+            color: #78716c;
+            font-size: 13px;
+            padding: 0 24px 12px;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            padding: 0 22px 18px;
+        }
+
+        .suggestions button {
+            background: white;
+            border: 1px solid #fdba74;
+            color: #c2410c;
+            padding: 9px 13px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .suggestions button:hover {
+            background: #fff1e6;
+        }
+
+        .input-area {
+            border-top: 1px solid #eee;
+            padding: 17px;
+            display: flex;
+            gap: 10px;
+        }
+
+        #userInput {
+            flex: 1;
+            min-width: 0;
+            border: 1px solid #e7e5e4;
+            border-radius: 25px;
+            padding: 14px 18px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        #userInput:focus {
+            border-color: #f97316;
+        }
+
+        #sendButton {
+            border: none;
+            background: #f97316;
+            color: white;
+            padding: 0 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        #sendButton:hover {
+            background: #ea580c;
+        }
+
+        #sendButton:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #a8a29e;
+            font-size: 12px;
+        }
+
+        @media (max-width: 600px) {
+            .welcome h1 {
+                font-size: 25px;
+            }
+
+            #messages {
+                height: 380px;
+                padding: 15px;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+
+            .input-area {
+                padding: 12px;
+            }
+
+            #sendButton {
+                padding: 0 17px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">🍊 Twiggy<span>.</span></div>
+    <div class="status">● Genie AI Online</div>
+</header>
+
+<main>
+
+    <section class="welcome">
+        <h1>Your Food Journey Starts with <span>Genie!</span></h1>
+        <p>
+            Discover restaurants, explore menus and plan your next delicious meal.
+            Just tell Genie what you're craving!
+        </p>
+    </section>
+
+    <section class="chat-container">
+
+        <div class="chat-header">
+            <div class="avatar">🧞</div>
+            <div>
+                <h3>Genie - Twiggy AI Assistant</h3>
+                <p>Your personal food ordering companion</p>
+            </div>
+        </div>
+
+        <div id="messages">
+            <div class="message bot">
+                Hello! 👋 I'm Genie, your Twiggy food assistant.
+
+                I can help you discover restaurants, explore food options
+                and plan your orders.
+
+                What would you like to eat today? 🍕
+            </div>
+        </div>
+
+        <div class="typing" id="typing" hidden>
+            Genie is thinking...
+        </div>
+
+        <div class="suggestions">
+            <button onclick="sendSuggestion('Show me vegetarian restaurants in Hyderabad')">
+                🥗 Vegetarian food
+            </button>
+
+            <button onclick="sendSuggestion('Recommend some pizza options')">
+                🍕 Pizza
+            </button>
+
+            <button onclick="sendSuggestion('Suggest affordable food under 300 rupees')">
+                💰 Budget meals
+            </button>
+
+            <button onclick="sendSuggestion('Suggest popular Indian food')">
+                🍛 Indian food
+            </button>
+        </div>
+
+        <div class="input-area">
+            <input
+                type="text"
+                id="userInput"
+                placeholder="Ask Genie what you want to eat..."
+                autocomplete="off"
+            >
+
+            <button id="sendButton" onclick="sendMessage()">
+                Send ➤
+            </button>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    © 2026 Twiggy Food Ordering Agent | Powered by Gemini AI
+</footer>
+
+<script>
+    const messages = document.getElementById("messages");
+    const input = document.getElementById("userInput");
+    const sendButton = document.getElementById("sendButton");
+    const typing = document.getElementById("typing");
+
+    function addMessage(text, sender) {
+        const message = document.createElement("div");
+
+        message.className = "message " + sender;
+
+        // Use textContent to prevent HTML injection.
+        message.textContent = text;
+
+        messages.appendChild(message);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
+    async function sendMessage() {
+        const message = input.value.trim();
+
+        if (!message || sendButton.disabled) {
+            return;
+        }
+
+        addMessage(message, "user");
+
+        input.value = "";
+        sendButton.disabled = true;
+        typing.hidden = false;
+
+        try {
+            const response = await fetch("/genie/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    message: message
+                })
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail || "Unable to contact Genie."
+                );
+            }
+
+            addMessage(data.reply, "bot");
+
+        } catch (error) {
+            addMessage(
+                "Sorry! Something went wrong: " + error.message,
+                "bot"
+            );
+
+        } finally {
+            typing.hidden = true;
+            sendButton.disabled = false;
+            input.focus();
+        }
+    }
+
+    function sendSuggestion(text) {
+        input.value = text;
+        sendMessage();
+    }
+
+    input.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            sendMessage();
+        }
+    });
+</script>
+
+</body>
+</html>

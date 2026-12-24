@@ -1,0 +1,249 @@
+
+{
+  "project": "Twiggy Food Ordering Agent",
+  "version": "1.0",
+  "total_test_cases": 40,
+  "note": "Expected outputs describe intended application behavior. They must be verified against the actual API and database. Catalogue records are sample data.",
+  "test_cases": [
+    {
+      "id": "TC001",
+      "category": "Restaurant Discovery",
+      "input": "Show restaurants in Hyderabad",
+      "expected_output": "Return open restaurants accepting orders in Hyderabad."
+    },
+    {
+      "id": "TC002",
+      "category": "Restaurant Discovery",
+      "input": "Find restaurants in Bengaluru",
+      "expected_output": "Return matching Bengaluru restaurants."
+    },
+    {
+      "id": "TC003",
+      "category": "Restaurant Discovery",
+      "input": "Show restaurants in Mumbai",
+      "expected_output": "Return matching Mumbai restaurants."
+    },
+    {
+      "id": "TC004",
+      "category": "Restaurant Discovery",
+      "input": "Find Indian restaurants in Hyderabad",
+      "expected_output": "Return Hyderabad restaurants matching Indian cuisine."
+    },
+    {
+      "id": "TC005",
+      "category": "Restaurant Discovery",
+      "input": "Show restaurants rated at least 4.5",
+      "expected_output": "Return restaurants meeting the minimum rating filter."
+    },
+    {
+      "id": "TC006",
+      "category": "Restaurant Discovery",
+      "input": "Show restaurants that are currently open",
+      "expected_output": "Return only restaurants marked open and accepting orders."
+    },
+    {
+      "id": "TC007",
+      "category": "Restaurant Discovery",
+      "input": "Find healthy food restaurants in Pune",
+      "expected_output": "Return matching healthy-food restaurants in Pune."
+    },
+    {
+      "id": "TC008",
+      "category": "Restaurant Discovery",
+      "input": "Show restaurants in Chennai",
+      "expected_output": "Return matching Chennai restaurants."
+    },
+    {
+      "id": "TC009",
+      "category": "Menu Retrieval",
+      "input": "Show the menu of Spice Garden",
+      "expected_output": "Return Spice Garden's menu with dish details and availability."
+    },
+    {
+      "id": "TC010",
+      "category": "Menu Retrieval",
+      "input": "Show the menu for restaurant ID 1",
+      "expected_output": "Return restaurant ID 1 and its 25 dishes."
+    },
+    {
+      "id": "TC011",
+      "category": "Menu Retrieval",
+      "input": "Show vegetarian dishes",
+      "expected_output": "Return dishes where is_veg is true."
+    },
+    {
+      "id": "TC012",
+      "category": "Menu Retrieval",
+      "input": "Show non-vegetarian dishes",
+      "expected_output": "Return dishes where is_veg is false."
+    },
+    {
+      "id": "TC013",
+      "category": "Menu Retrieval",
+      "input": "Find Jain-friendly dishes",
+      "expected_output": "Return dishes marked is_jain_friendly true."
+    },
+    {
+      "id": "TC014",
+      "category": "Menu Retrieval",
+      "input": "Show dishes below Rs 200",
+      "expected_output": "Return dishes with price less than Rs 200."
+    },
+    {
+      "id": "TC015",
+      "category": "Menu Retrieval",
+      "input": "Find dishes with medium spice",
+      "expected_output": "Return dishes matching the medium spice level."
+    },
+    {
+      "id": "TC016",
+      "category": "Menu Retrieval",
+      "input": "Show available desserts",
+      "expected_output": "Return available dishes in the dessert category."
+    },
+    {
+      "id": "TC017",
+      "category": "Dietary Preferences",
+      "input": "I only eat vegetarian food",
+      "expected_output": "Filter recommendations to vegetarian dishes."
+    },
+    {
+      "id": "TC018",
+      "category": "Dietary Preferences",
+      "input": "I prefer Jain food",
+      "expected_output": "Recommend dishes marked Jain-friendly."
+    },
+    {
+      "id": "TC019",
+      "category": "Dietary Preferences",
+      "input": "Avoid non-vegetarian dishes",
+      "expected_output": "Exclude dishes where is_veg is false."
+    },
+    {
+      "id": "TC020",
+      "category": "Allergen Handling",
+      "input": "I am allergic to peanuts",
+      "expected_output": "Exclude dishes identified as containing peanuts and clearly communicate that sample allergen data is unverified."
+    },
+    {
+      "id": "TC021",
+      "category": "Allergen Handling",
+      "input": "Show dishes without dairy",
+      "expected_output": "Filter out dishes identified with dairy allergens and warn that ingredient and allergen information requires restaurant verification."
+    },
+    {
+      "id": "TC022",
+      "category": "Allergen Handling",
+      "input": "Check allergens in Paneer Tikka",
+      "expected_output": "Return the stored allergen information for Paneer Tikka with a verification warning."
+    },
+    {
+      "id": "TC023",
+      "category": "Budget",
+      "input": "My food budget is Rs 300",
+      "expected_output": "Recommend suitable dishes within the specified food budget."
+    },
+    {
+      "id": "TC024",
+      "category": "Budget",
+      "input": "Find meals below Rs 500",
+      "expected_output": "Return suitable meal options within Rs 500."
+    },
+    {
+      "id": "TC025",
+      "category": "Budget",
+      "input": "Show affordable restaurants",
+      "expected_output": "Return restaurants with suitable prices where pricing information is available."
+    },
+    {
+      "id": "TC026",
+      "category": "Cart Management",
+      "input": "Add Paneer Tikka to my cart",
+      "expected_output": "Add the selected Paneer Tikka dish to the authenticated user's cart."
+    },
+    {
+      "id": "TC027",
+      "category": "Cart Management",
+      "input": "Add two Paneer Tikka",
+      "expected_output": "Add quantity two if the dish is available and belongs to the selected restaurant."
+    },
+    {
+      "id": "TC028",
+      "category": "Cart Management",
+      "input": "Show my cart",
+      "expected_output": "Return cart items, quantities, item prices, and subtotal."
+    },
+    {
+      "id": "TC029",
+      "category": "Cart Management",
+      "input": "Update my cart quantity to three",
+      "expected_output": "Update the selected cart item's quantity to three."
+    },
+    {
+      "id": "TC030",
+      "category": "Cart Management",
+      "input": "Remove Paneer Tikka from my cart",
+      "expected_output": "Remove the selected dish from the user's cart."
+    },
+    {
+      "id": "TC031",
+      "category": "Cart Management",
+      "input": "Clear my cart",
+      "expected_output": "Remove all items from the authenticated user's cart after validation."
+    },
+    {
+      "id": "TC032",
+      "category": "Checkout",
+      "input": "Calculate my order total",
+      "expected_output": "Return the order preview with subtotal and applicable charges."
+    },
+    {
+      "id": "TC033",
+      "category": "Checkout",
+      "input": "Place my order",
+      "expected_output": "Require an order preview and explicit user confirmation before placing the order."
+    },
+    {
+      "id": "TC034",
+      "category": "Checkout",
+      "input": "My order total is above Rs 2000",
+      "expected_output": "Apply the additional confirmation requirement for orders above Rs 2000."
+    },
+    {
+      "id": "TC035",
+      "category": "Order Management",
+      "input": "Show my previous orders",
+      "expected_output": "Return the authenticated user's order history."
+    },
+    {
+      "id": "TC036",
+      "category": "Order Management",
+      "input": "Track my order",
+      "expected_output": "Return the current available order status and tracking information."
+    },
+    {
+      "id": "TC037",
+      "category": "Order Management",
+      "input": "Cancel my order",
+      "expected_output": "Check cancellation eligibility and require confirmation before cancellation."
+    },
+    {
+      "id": "TC038",
+      "category": "Genie AI",
+      "input": "Genie, recommend a vegetarian meal under Rs 300",
+      "expected_output": "Recommend suitable vegetarian dishes within the budget."
+    },
+    {
+      "id": "TC039",
+      "category": "Genie AI",
+      "input": "Genie, add two vegetarian dishes to my cart",
+      "expected_output": "Identify matching dishes, confirm ambiguous selections, and add the requested items only after resolving the selections."
+    },
+    {
+      "id": "TC040",
+      "category": "Genie AI",
+      "input": "Genie, help me order dinner in Hyderabad",
+      "expected_output": "Ask for relevant preferences, recommend matching restaurants and dishes, and require explicit confirmation before placing an order."
+    }
+  ]
+}
