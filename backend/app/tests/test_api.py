@@ -1,5 +1,4 @@
 
-```python
 import unittest
 
 from fastapi.testclient import TestClient
@@ -747,4 +746,4 @@ class TestTwiggyAPI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-```
+
