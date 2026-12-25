@@ -2,10 +2,11 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
+from backend.app.api.auth_routes import get_current_user
 
 from backend.app.models.entities import (
     User,
@@ -29,21 +30,6 @@ from backend.app.schemas.commerce import (
 )
 
 router = APIRouter(prefix="/api", tags=["Twiggy Commerce"])
-
-
-# --------------------------------------------------
-# HELPER: FIND USER
-# --------------------------------------------------
-
-def get_user(db: Session, user_id: str):
-    user = db.query(User).filter(
-        User.id == user_id
-    ).first()
-
-    if not user:
-        raise HTTPException(404, "User not found")
-
-    return user
 
 
 # --------------------------------------------------
@@ -86,7 +72,7 @@ def create_address_snapshot(address: DeliveryAddress):
 
 
 # --------------------------------------------------
-# 1. SEARCH RESTAURANTS
+# 1. SEARCH RESTAURANTS (PUBLIC)
 # --------------------------------------------------
 
 @router.get("/restaurants")
@@ -115,9 +101,7 @@ def search_restaurants(
 
     if veg is not None or max_price is not None:
         query = query.filter(
-            Restaurant.dishes.any(
-                Dish.available == True
-            )
+            Restaurant.dishes.any(Dish.available == True)
         )
 
     restaurants = query.all()
@@ -168,7 +152,7 @@ def search_restaurants(
 
 
 # --------------------------------------------------
-# 2. GET RESTAURANT MENU
+# 2. GET RESTAURANT MENU (PUBLIC)
 # --------------------------------------------------
 
 @router.get("/restaurants/{restaurant_id}/menu")
@@ -224,15 +208,16 @@ def get_menu(
 
 
 # --------------------------------------------------
-# 3. ADD ITEM TO CART
+# 3. ADD ITEM TO CART (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.post("/cart/items")
 def add_to_cart(
     request: CartAddRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    user = get_user(db, request.user_id)
+    user = current_user
 
     dish = db.query(Dish).filter(
         Dish.id == request.dish_id
@@ -245,7 +230,11 @@ def add_to_cart(
         Restaurant.id == dish.restaurant_id
     ).first()
 
-    if not restaurant or not restaurant.is_open or not restaurant.accepts_orders:
+    if (
+        not restaurant
+        or not restaurant.is_open
+        or not restaurant.accepts_orders
+    ):
         raise HTTPException(400, "Restaurant is closed")
 
     if user.diet == "veg" and not dish.is_veg:
@@ -266,7 +255,10 @@ def add_to_cart(
             "This dish does not match your non-vegetarian preference"
         )
 
-    conflicts = set(user.allergens or []) & set(dish.allergens or [])
+    conflicts = (
+        set(user.allergens or [])
+        & set(dish.allergens or [])
+    )
 
     if conflicts:
         raise HTTPException(
@@ -291,6 +283,7 @@ def add_to_cart(
             )
 
         item.quantity = new_quantity
+
     else:
         item = CartItem(
             cart_id=cart.id,
@@ -309,17 +302,15 @@ def add_to_cart(
 
 
 # --------------------------------------------------
-# 4. VIEW CART
+# 4. VIEW CART (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.get("/cart")
 def view_cart(
-    user_id: str = "demo-user",
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, user_id)
-
-    cart = get_or_create_cart(db, user_id)
+    cart = get_or_create_cart(db, current_user.id)
 
     items = []
     total = 0
@@ -337,25 +328,24 @@ def view_cart(
         })
 
     return {
-        "user_id": user_id,
+        "user_id": current_user.id,
         "items": items,
         "total": round(total, 2)
     }
 
 
 # --------------------------------------------------
-# 5. PREVIEW ORDER WITH DELIVERY ADDRESS
+# 5. PREVIEW ORDER (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.post("/orders/preview")
 def preview_order(
     request: PreviewRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    # Validate customer
-    user = get_user(db, request.user_id)
+    user = current_user
 
-    # Validate address ownership
     address = db.query(DeliveryAddress).filter(
         DeliveryAddress.id == request.address_id,
         DeliveryAddress.user_id == user.id
@@ -367,10 +357,7 @@ def preview_order(
             detail="Delivery address not found for this customer"
         )
 
-    # Capture address snapshot
     address_snapshot = create_address_snapshot(address)
-
-    # Get customer cart
     cart = get_or_create_cart(db, user.id)
 
     if not cart.items:
@@ -382,7 +369,6 @@ def preview_order(
     total = 0
     order_items = []
 
-    # Validate cart items
     for item in cart.items:
         dish = item.dish
 
@@ -404,6 +390,12 @@ def preview_order(
                 "Jain dietary restriction violated"
             )
 
+        if user.diet == "nonveg" and dish.is_veg:
+            raise HTTPException(
+                400,
+                "Non-vegetarian preference violated"
+            )
+
         if set(user.allergens or []) & set(dish.allergens or []):
             raise HTTPException(
                 400,
@@ -414,7 +406,11 @@ def preview_order(
             Restaurant.id == dish.restaurant_id
         ).first()
 
-        if not restaurant or not restaurant.is_open or not restaurant.accepts_orders:
+        if (
+            not restaurant
+            or not restaurant.is_open
+            or not restaurant.accepts_orders
+        ):
             raise HTTPException(
                 400,
                 f"{dish.name}'s restaurant is not accepting orders"
@@ -430,8 +426,6 @@ def preview_order(
             "quantity": item.quantity
         })
 
-    # Preserve additional confirmation threshold.
-    # No order is created in this branch.
     if total > 2000:
         return {
             "requires_additional_confirmation": True,
@@ -445,7 +439,6 @@ def preview_order(
 
     confirmation_id = str(uuid4())
 
-    # Create previewed order with address
     order = Order(
         user_id=user.id,
         confirmation_id=confirmation_id,
@@ -458,7 +451,6 @@ def preview_order(
     db.add(order)
     db.flush()
 
-    # Save order items
     for item in order_items:
         db.add(
             OrderItem(
@@ -484,19 +476,18 @@ def preview_order(
 
 
 # --------------------------------------------------
-# 6. PLACE ORDER
+# 6. PLACE ORDER (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.post("/orders/place")
 def place_order(
     request: PlaceOrderRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, request.user_id)
-
     order = db.query(Order).filter(
         Order.confirmation_id == request.confirmation_id,
-        Order.user_id == request.user_id
+        Order.user_id == current_user.id
     ).first()
 
     if not order:
@@ -540,7 +531,11 @@ def place_order(
             Restaurant.id == dish.restaurant_id
         ).first()
 
-        if not restaurant or not restaurant.is_open or not restaurant.accepts_orders:
+        if (
+            not restaurant
+            or not restaurant.is_open
+            or not restaurant.accepts_orders
+        ):
             raise HTTPException(
                 400,
                 "A restaurant is no longer accepting orders"
@@ -549,7 +544,7 @@ def place_order(
     order.status = "PLACED"
 
     cart = db.query(Cart).filter(
-        Cart.user_id == request.user_id
+        Cart.user_id == current_user.id
     ).first()
 
     if cart:
@@ -568,18 +563,18 @@ def place_order(
 
 
 # --------------------------------------------------
-# 7. TRACK ORDER
+# 7. TRACK ORDER (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.get("/orders/{confirmation_id}")
 def track_order(
     confirmation_id: str,
-    user_id: str = "demo-user",
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     order = db.query(Order).filter(
         Order.confirmation_id == confirmation_id,
-        Order.user_id == user_id
+        Order.user_id == current_user.id
     ).first()
 
     if not order:
@@ -602,18 +597,19 @@ def track_order(
 
 
 # --------------------------------------------------
-# 8. CANCEL ORDER
+# 8. CANCEL ORDER (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.post("/orders/{confirmation_id}/cancel")
 def cancel_order(
     confirmation_id: str,
     request: CancelOrderRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     order = db.query(Order).filter(
         Order.confirmation_id == confirmation_id,
-        Order.user_id == request.user_id
+        Order.user_id == current_user.id
     ).first()
 
     if not order:
@@ -637,7 +633,7 @@ def cancel_order(
 
 
 # --------------------------------------------------
-# 9. CREATE DELIVERY ADDRESS
+# 9. CREATE DELIVERY ADDRESS (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.post(
@@ -647,32 +643,28 @@ def cancel_order(
 )
 def create_delivery_address(
     request: DeliveryAddressCreate,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    user = get_user(db, request.user_id)
-
     address_count = db.query(DeliveryAddress).filter(
-        DeliveryAddress.user_id == user.id
+        DeliveryAddress.user_id == current_user.id
     ).count()
 
     make_default = request.is_default or address_count == 0
 
     if make_default:
         db.query(DeliveryAddress).filter(
-            DeliveryAddress.user_id == user.id
+            DeliveryAddress.user_id == current_user.id
         ).update(
             {"is_default": False},
             synchronize_session=False
         )
 
-    address_data = request.model_dump(
-        exclude={"user_id"}
-    )
-
+    address_data = request.model_dump()
     address_data["is_default"] = make_default
 
     address = DeliveryAddress(
-        user_id=user.id,
+        user_id=current_user.id,
         **address_data
     )
 
@@ -684,7 +676,7 @@ def create_delivery_address(
 
 
 # --------------------------------------------------
-# 10. GET ALL DELIVERY ADDRESSES
+# 10. GET ALL DELIVERY ADDRESSES (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.get(
@@ -692,13 +684,11 @@ def create_delivery_address(
     response_model=list[DeliveryAddressResponse]
 )
 def get_delivery_addresses(
-    user_id: str = Query(default="demo-user"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, user_id)
-
     return db.query(DeliveryAddress).filter(
-        DeliveryAddress.user_id == user_id
+        DeliveryAddress.user_id == current_user.id
     ).order_by(
         DeliveryAddress.is_default.desc(),
         DeliveryAddress.id.desc()
@@ -706,7 +696,7 @@ def get_delivery_addresses(
 
 
 # --------------------------------------------------
-# 11. GET ONE DELIVERY ADDRESS
+# 11. GET ONE DELIVERY ADDRESS (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.get(
@@ -715,14 +705,12 @@ def get_delivery_addresses(
 )
 def get_delivery_address(
     address_id: int,
-    user_id: str = Query(default="demo-user"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, user_id)
-
     address = db.query(DeliveryAddress).filter(
         DeliveryAddress.id == address_id,
-        DeliveryAddress.user_id == user_id
+        DeliveryAddress.user_id == current_user.id
     ).first()
 
     if not address:
@@ -735,7 +723,7 @@ def get_delivery_address(
 
 
 # --------------------------------------------------
-# 12. UPDATE DELIVERY ADDRESS
+# 12. UPDATE DELIVERY ADDRESS (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.put(
@@ -745,14 +733,12 @@ def get_delivery_address(
 def update_delivery_address(
     address_id: int,
     request: DeliveryAddressUpdate,
-    user_id: str = Query(default="demo-user"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, user_id)
-
     address = db.query(DeliveryAddress).filter(
         DeliveryAddress.id == address_id,
-        DeliveryAddress.user_id == user_id
+        DeliveryAddress.user_id == current_user.id
     ).first()
 
     if not address:
@@ -761,13 +747,11 @@ def update_delivery_address(
             "Delivery address not found"
         )
 
-    updates = request.model_dump(
-        exclude_unset=True
-    )
+    updates = request.model_dump(exclude_unset=True)
 
     if updates.get("is_default") is True:
         db.query(DeliveryAddress).filter(
-            DeliveryAddress.user_id == user_id
+            DeliveryAddress.user_id == current_user.id
         ).update(
             {"is_default": False},
             synchronize_session=False
@@ -783,20 +767,18 @@ def update_delivery_address(
 
 
 # --------------------------------------------------
-# 13. DELETE DELIVERY ADDRESS
+# 13. DELETE DELIVERY ADDRESS (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.delete("/addresses/{address_id}")
 def delete_delivery_address(
     address_id: int,
-    user_id: str = Query(default="demo-user"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, user_id)
-
     address = db.query(DeliveryAddress).filter(
         DeliveryAddress.id == address_id,
-        DeliveryAddress.user_id == user_id
+        DeliveryAddress.user_id == current_user.id
     ).first()
 
     if not address:
@@ -812,7 +794,7 @@ def delete_delivery_address(
 
     if was_default:
         replacement = db.query(DeliveryAddress).filter(
-            DeliveryAddress.user_id == user_id
+            DeliveryAddress.user_id == current_user.id
         ).order_by(
             DeliveryAddress.id.asc()
         ).first()
@@ -828,7 +810,7 @@ def delete_delivery_address(
 
 
 # --------------------------------------------------
-# 14. SET DEFAULT DELIVERY ADDRESS
+# 14. SET DEFAULT DELIVERY ADDRESS (AUTHENTICATED)
 # --------------------------------------------------
 
 @router.post(
@@ -837,14 +819,12 @@ def delete_delivery_address(
 )
 def set_default_delivery_address(
     address_id: int,
-    user_id: str = Query(default="demo-user"),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    get_user(db, user_id)
-
     address = db.query(DeliveryAddress).filter(
         DeliveryAddress.id == address_id,
-        DeliveryAddress.user_id == user_id
+        DeliveryAddress.user_id == current_user.id
     ).first()
 
     if not address:
@@ -854,7 +834,7 @@ def set_default_delivery_address(
         )
 
     db.query(DeliveryAddress).filter(
-        DeliveryAddress.user_id == user_id
+        DeliveryAddress.user_id == current_user.id
     ).update(
         {"is_default": False},
         synchronize_session=False

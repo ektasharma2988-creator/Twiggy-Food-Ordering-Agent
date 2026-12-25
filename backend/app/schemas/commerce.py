@@ -8,7 +8,6 @@ from typing import Optional
 # --------------------------------------------------
 
 class CartAddRequest(BaseModel):
-    user_id: str = "demo-user"
     dish_id: int
     quantity: int = Field(default=1, ge=1, le=20)
 
@@ -18,18 +17,18 @@ class CartAddRequest(BaseModel):
 # --------------------------------------------------
 
 class PreviewRequest(BaseModel):
-    user_id: str = "demo-user"
     address_id: int = Field(gt=0)
 
 
 class PlaceOrderRequest(BaseModel):
-    user_id: str = "demo-user"
     confirmation_id: str
 
 
 class CancelOrderRequest(BaseModel):
-    user_id: str = "demo-user"
-    reason: str = "Customer requested cancellation"
+    reason: str = Field(
+        default="Customer requested cancellation",
+        max_length=500
+    )
 
 
 # --------------------------------------------------
@@ -37,8 +36,6 @@ class CancelOrderRequest(BaseModel):
 # --------------------------------------------------
 
 class DeliveryAddressCreate(BaseModel):
-    user_id: str = "demo-user"
-
     label: str = Field(default="Home", min_length=1, max_length=50)
     recipient_name: str = Field(min_length=2, max_length=100)
     phone: str = Field(min_length=10, max_length=15)
@@ -76,6 +73,10 @@ class DeliveryAddressUpdate(BaseModel):
 
     is_default: Optional[bool] = None
 
+
+# --------------------------------------------------
+# DELIVERY ADDRESS RESPONSE
+# --------------------------------------------------
 
 class DeliveryAddressResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)

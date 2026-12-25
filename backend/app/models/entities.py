@@ -23,12 +23,21 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(String, primary_key=True)
+
+    # Customer profile
     name = Column(String, nullable=False)
+    email = Column(String, unique=True, index=True, nullable=True)
     city = Column(String, default="Hyderabad")
     diet = Column(String, default="veg")
     allergens = Column(JSON, default=list)
     budget = Column(Integer, default=500)
 
+    # Authentication
+    password_hash = Column(String, nullable=True)
+    is_active = Column(Boolean, default=True, nullable=False)
+    email_verified = Column(Boolean, default=False, nullable=False)
+
+    # Existing relationships
     carts = relationship("Cart", back_populates="user")
     orders = relationship("Order", back_populates="user")
 
@@ -222,8 +231,7 @@ class Order(Base):
     status = Column(String, default="PLACED")
     total = Column(Float, default=0)
 
-    # Link to the selected saved delivery address.
-    # SET NULL preserves the order if the address is deleted.
+    # Link to selected saved delivery address
     delivery_address_id = Column(
         Integer,
         ForeignKey(
@@ -233,7 +241,7 @@ class Order(Base):
         nullable=True
     )
 
-    # Historical snapshot of the delivery address at checkout.
+    # Historical delivery address snapshot
     delivery_address_snapshot = Column(
         JSON,
         nullable=True

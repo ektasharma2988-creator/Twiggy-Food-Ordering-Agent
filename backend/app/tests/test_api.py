@@ -8,13 +8,14 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.app.main import app
 from backend.app.core.database import Base, get_db
+from backend.app.core.security import create_access_token
 from backend.app.models.entities import (
     Restaurant,
     Dish,
     User,
     Cart,
     CartItem,
-    DeliveryAddress
+    DeliveryAddress,
 )
 
 
@@ -25,13 +26,13 @@ from backend.app.models.entities import (
 TEST_ENGINE = create_engine(
     "sqlite://",
     connect_args={"check_same_thread": False},
-    poolclass=StaticPool
+    poolclass=StaticPool,
 )
 
 TestingSessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
-    bind=TEST_ENGINE
+    bind=TEST_ENGINE,
 )
 
 NON_VEG_DISH_ID = None
@@ -41,7 +42,6 @@ ORDER_ADDRESS_ID = None
 
 def override_get_db():
     db = TestingSessionLocal()
-
     try:
         yield db
     finally:
@@ -65,10 +65,7 @@ def create_test_data():
     db = TestingSessionLocal()
 
     try:
-
-        # ------------------------------------------
         # RESTAURANTS
-        # ------------------------------------------
 
         restaurants = [
             Restaurant(
@@ -81,7 +78,7 @@ def create_test_data():
                 accepts_orders=True,
                 avg_prep_minutes=20,
                 distance_km=2,
-                is_sample=True
+                is_sample=True,
             ),
             Restaurant(
                 name="Test Bengaluru Restaurant",
@@ -93,21 +90,17 @@ def create_test_data():
                 accepts_orders=True,
                 avg_prep_minutes=20,
                 distance_km=2,
-                is_sample=True
-            )
+                is_sample=True,
+            ),
         ]
 
         db.add_all(restaurants)
         db.flush()
 
-        # ------------------------------------------
         # 25 DISHES PER RESTAURANT
-        # ------------------------------------------
 
         for restaurant in restaurants:
-
             for number in range(1, 26):
-
                 db.add(
                     Dish(
                         restaurant_id=restaurant.id,
@@ -129,13 +122,11 @@ def create_test_data():
                         fat_g=8,
                         customization_options=[],
                         add_ons=[],
-                        is_sample=True
+                        is_sample=True,
                     )
                 )
 
-        # ------------------------------------------
         # SPECIAL NON-VEGETARIAN DISH
-        # ------------------------------------------
 
         nonveg_dish = Dish(
             restaurant_id=restaurants[0].id,
@@ -156,12 +147,10 @@ def create_test_data():
             fat_g=12,
             customization_options=[],
             add_ons=[],
-            is_sample=True
+            is_sample=True,
         )
 
-        # ------------------------------------------
         # SPECIAL PEANUT-CONTAINING DISH
-        # ------------------------------------------
 
         peanut_dish = Dish(
             restaurant_id=restaurants[0].id,
@@ -182,7 +171,7 @@ def create_test_data():
             fat_g=10,
             customization_options=[],
             add_ons=[],
-            is_sample=True
+            is_sample=True,
         )
 
         db.add_all([nonveg_dish, peanut_dish])
@@ -191,9 +180,7 @@ def create_test_data():
         NON_VEG_DISH_ID = nonveg_dish.id
         PEANUT_DISH_ID = peanut_dish.id
 
-        # ------------------------------------------
         # TEST CUSTOMERS
-        # ------------------------------------------
 
         users = [
             User(
@@ -202,7 +189,8 @@ def create_test_data():
                 city="Hyderabad",
                 diet="veg",
                 allergens=[],
-                budget=500
+                budget=500,
+                is_active=True,
             ),
             User(
                 id="allergy-user",
@@ -210,7 +198,8 @@ def create_test_data():
                 city="Hyderabad",
                 diet="veg",
                 allergens=["peanuts"],
-                budget=500
+                budget=500,
+                is_active=True,
             ),
             User(
                 id="nonveg-user",
@@ -218,7 +207,8 @@ def create_test_data():
                 city="Hyderabad",
                 diet="nonveg",
                 allergens=[],
-                budget=500
+                budget=500,
+                is_active=True,
             ),
             User(
                 id="order-user",
@@ -226,16 +216,15 @@ def create_test_data():
                 city="Hyderabad",
                 diet="veg",
                 allergens=[],
-                budget=500
-            )
+                budget=500,
+                is_active=True,
+            ),
         ]
 
         db.add_all(users)
         db.flush()
 
-        # ------------------------------------------
         # TEST DELIVERY ADDRESS
-        # ------------------------------------------
 
         order_address = DeliveryAddress(
             user_id="order-user",
@@ -249,7 +238,7 @@ def create_test_data():
             state="Telangana",
             postal_code="500081",
             delivery_instructions="Test delivery instructions",
-            is_default=True
+            is_default=True,
         )
 
         db.add(order_address)
@@ -272,7 +261,24 @@ class TestTwiggyAPI(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         create_test_data()
+
         cls.client = TestClient(app)
+
+        # Generate JWT tokens for test customers.
+
+        cls.headers = {
+            user_id: {
+                "Authorization": (
+                    f"Bearer {create_access_token(user_id)}"
+                )
+            }
+            for user_id in (
+                "test-user",
+                "allergy-user",
+                "nonveg-user",
+                "order-user",
+            )
+        }
 
     @classmethod
     def tearDownClass(cls):
@@ -283,22 +289,17 @@ class TestTwiggyAPI(unittest.TestCase):
         Base.metadata.drop_all(bind=TEST_ENGINE)
         TEST_ENGINE.dispose()
 
-    # ----------------------------------------------
-    # HELPER: CLEAR ORDER USER CART
-    # ----------------------------------------------
+    # HELPER: CLEAR CUSTOMER CART
 
-    def clear_order_user_cart(self):
-
+    def clear_user_cart(self, user_id):
         db = TestingSessionLocal()
 
         try:
-
             cart = db.query(Cart).filter(
-                Cart.user_id == "order-user"
+                Cart.user_id == user_id
             ).first()
 
             if cart:
-
                 db.query(CartItem).filter(
                     CartItem.cart_id == cart.id
                 ).delete(synchronize_session=False)
@@ -308,60 +309,71 @@ class TestTwiggyAPI(unittest.TestCase):
         finally:
             db.close()
 
-    # ----------------------------------------------
-    # HELPER: CHECKOUT PREVIEW
-    # ----------------------------------------------
+    # HELPER: CREATE ORDER PREVIEW
 
     def create_order_preview(self):
-
         return self.client.post(
             "/api/orders/preview",
+            headers=self.headers["order-user"],
             json={
-                "user_id": "order-user",
                 "address_id": ORDER_ADDRESS_ID
-            }
+            },
         )
 
-    # ----------------------------------------------
-    # 1. HYDERABAD RESTAURANT SEARCH
-    # ----------------------------------------------
+    # HELPER: ADD ORDER USER ITEM
+
+    def add_order_user_item(self, dish_id):
+        return self.client.post(
+            "/api/cart/items",
+            headers=self.headers["order-user"],
+            json={
+                "dish_id": dish_id,
+                "quantity": 1,
+            },
+        )
+
+    # HELPER: PLACE ORDER
+
+    def place_order_user_order(self, confirmation_id):
+        return self.client.post(
+            "/api/orders/place",
+            headers=self.headers["order-user"],
+            json={
+                "confirmation_id": confirmation_id
+            },
+        )
+
+    # --------------------------------------------------
+    # 01. HYDERABAD RESTAURANT SEARCH
+    # --------------------------------------------------
 
     def test_01_hyderabad_restaurant_search(self):
-
         response = self.client.get(
             "/api/restaurants",
-            params={"city": "Hyderabad"}
+            params={"city": "Hyderabad"},
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(response.json()["count"], 1)
 
-        data = response.json()
-
-        self.assertGreaterEqual(data["count"], 1)
-
-    # ----------------------------------------------
-    # 2. BENGALURU RESTAURANT SEARCH
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 02. BENGALURU RESTAURANT SEARCH
+    # --------------------------------------------------
 
     def test_02_bengaluru_restaurant_search(self):
-
         response = self.client.get(
             "/api/restaurants",
-            params={"city": "Bengaluru"}
+            params={"city": "Bengaluru"},
         )
 
         self.assertEqual(response.status_code, 200)
+        self.assertGreaterEqual(response.json()["count"], 1)
 
-        data = response.json()
-
-        self.assertGreaterEqual(data["count"], 1)
-
-    # ----------------------------------------------
-    # 3. RESTAURANT MENU
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 03. RESTAURANT MENU
+    # --------------------------------------------------
 
     def test_03_restaurant_menu(self):
-
         response = self.client.get(
             "/api/restaurants/1/menu"
         )
@@ -370,176 +382,172 @@ class TestTwiggyAPI(unittest.TestCase):
 
         data = response.json()
 
-        self.assertGreaterEqual(len(data["dishes"]), 25)
+        self.assertIn("menu", data)
+        self.assertGreaterEqual(len(data["menu"]), 25)
 
-    # ----------------------------------------------
-    # 4. MENU EXPANDED FIELDS
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 04. MENU EXPANDED FIELDS
+    # --------------------------------------------------
 
     def test_04_menu_has_expanded_fields(self):
-
         response = self.client.get(
             "/api/restaurants/1/menu"
         )
 
         self.assertEqual(response.status_code, 200)
 
-        dishes = response.json()["dishes"]
+        dishes = response.json()["menu"]
 
         self.assertGreater(len(dishes), 0)
 
-        dish = dishes[0]
+        for field in [
+            "ingredients",
+            "calories",
+            "protein_g",
+            "carbs_g",
+            "fat_g",
+            "portion_size",
+        ]:
+            self.assertIn(field, dishes[0])
 
-        self.assertIn("ingredients", dish)
-        self.assertIn("calories", dish)
-        self.assertIn("protein_g", dish)
-        self.assertIn("carbs_g", dish)
-        self.assertIn("fat_g", dish)
-        self.assertIn("portion_size", dish)
-
-    # ----------------------------------------------
-    # 5. INVALID RESTAURANT
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 05. INVALID RESTAURANT
+    # --------------------------------------------------
 
     def test_05_invalid_restaurant_returns_404(self):
-
         response = self.client.get(
             "/api/restaurants/99999/menu"
         )
 
         self.assertEqual(response.status_code, 404)
 
-    # ----------------------------------------------
-    # 6. ADD ITEM TO CART
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 06. ADD ITEM TO CART
+    # --------------------------------------------------
 
     def test_06_add_item_to_cart(self):
-
         response = self.client.post(
             "/api/cart/items",
+            headers=self.headers["test-user"],
             json={
-                "user_id": "test-user",
                 "dish_id": 1,
-                "quantity": 1
-            }
+                "quantity": 1,
+            },
         )
 
         self.assertEqual(response.status_code, 200)
 
-    # ----------------------------------------------
-    # 7. ADD SAME ITEM INCREASES QUANTITY
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 07. ADD SAME ITEM INCREASES QUANTITY
+    # --------------------------------------------------
 
     def test_07_add_same_item_increases_quantity(self):
+        self.clear_user_cart("test-user")
 
-        self.client.post(
+        first = self.client.post(
             "/api/cart/items",
+            headers=self.headers["test-user"],
             json={
-                "user_id": "test-user",
                 "dish_id": 2,
-                "quantity": 1
-            }
+                "quantity": 1,
+            },
         )
 
-        response = self.client.post(
+        second = self.client.post(
             "/api/cart/items",
+            headers=self.headers["test-user"],
             json={
-                "user_id": "test-user",
                 "dish_id": 2,
-                "quantity": 2
-            }
+                "quantity": 2,
+            },
         )
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 200)
 
         cart = self.client.get(
             "/api/cart",
-            params={"user_id": "test-user"}
+            headers=self.headers["test-user"],
         )
 
         self.assertEqual(cart.status_code, 200)
+        self.assertEqual(cart.json()["items"][0]["quantity"], 3)
 
-    # ----------------------------------------------
-    # 8. VIEW CART
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 08. VIEW CART
+    # --------------------------------------------------
 
     def test_08_view_cart(self):
-
         response = self.client.get(
             "/api/cart",
-            params={"user_id": "test-user"}
+            headers=self.headers["test-user"],
         )
 
         self.assertEqual(response.status_code, 200)
 
-    # ----------------------------------------------
-    # 9. UNKNOWN USER
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 09. UNAUTHENTICATED ACCESS
+    # --------------------------------------------------
 
-    def test_09_unknown_user_cannot_add_item(self):
-
+    def test_09_unauthenticated_customer_cannot_add_item(self):
         response = self.client.post(
             "/api/cart/items",
             json={
-                "user_id": "unknown-user",
                 "dish_id": 1,
-                "quantity": 1
-            }
+                "quantity": 1,
+            },
         )
 
-        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.status_code, 401)
 
-    # ----------------------------------------------
+    # --------------------------------------------------
     # 10. VEGETARIAN RESTRICTION
-    # ----------------------------------------------
+    # --------------------------------------------------
 
     def test_10_vegetarian_user_cannot_add_nonveg_dish(self):
-
         response = self.client.post(
             "/api/cart/items",
+            headers=self.headers["test-user"],
             json={
-                "user_id": "test-user",
                 "dish_id": NON_VEG_DISH_ID,
-                "quantity": 1
-            }
+                "quantity": 1,
+            },
         )
 
         self.assertEqual(response.status_code, 400)
 
         self.assertIn(
-            "Dietary restriction",
-            response.json()["detail"]
+            "vegetarian diet",
+            response.json()["detail"],
         )
 
-    # ----------------------------------------------
+    # --------------------------------------------------
     # 11. ALLERGEN CONFLICT
-    # ----------------------------------------------
+    # --------------------------------------------------
 
     def test_11_allergen_conflict_blocks_cart_addition(self):
-
         response = self.client.post(
             "/api/cart/items",
+            headers=self.headers["allergy-user"],
             json={
-                "user_id": "allergy-user",
                 "dish_id": PEANUT_DISH_ID,
-                "quantity": 1
-            }
+                "quantity": 1,
+            },
         )
 
         self.assertEqual(response.status_code, 400)
 
         self.assertIn(
             "Allergen conflict",
-            response.json()["detail"]
+            response.json()["detail"],
         )
 
-    # ----------------------------------------------
+    # --------------------------------------------------
     # 12. EMPTY CART PREVIEW
-    # ----------------------------------------------
+    # --------------------------------------------------
 
     def test_12_empty_cart_preview_returns_400(self):
-
-        self.clear_order_user_cart()
+        self.clear_user_cart("order-user")
 
         response = self.create_order_preview()
 
@@ -547,25 +555,17 @@ class TestTwiggyAPI(unittest.TestCase):
 
         self.assertEqual(
             response.json()["detail"],
-            "Your cart is empty"
+            "Your cart is empty",
         )
 
-    # ----------------------------------------------
-    # 13. ORDER PREVIEW CREATES CONFIRMATION
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 13. ORDER PREVIEW
+    # --------------------------------------------------
 
     def test_13_order_preview_creates_confirmation(self):
+        self.clear_user_cart("order-user")
 
-        self.clear_order_user_cart()
-
-        add_response = self.client.post(
-            "/api/cart/items",
-            json={
-                "user_id": "order-user",
-                "dish_id": 1,
-                "quantity": 1
-            }
-        )
+        add_response = self.add_order_user_item(1)
 
         self.assertEqual(add_response.status_code, 200)
 
@@ -579,29 +579,21 @@ class TestTwiggyAPI(unittest.TestCase):
 
         self.assertEqual(
             data["status"],
-            "WAITING_FOR_CONFIRMATION"
+            "WAITING_FOR_CONFIRMATION",
         )
 
         self.assertEqual(data["total"], 151.0)
 
         self.assertIn("delivery_address", data)
 
-    # ----------------------------------------------
-    # 14. PLACE ORDER AFTER CONFIRMATION
-    # ----------------------------------------------
+    # --------------------------------------------------
+    # 14. PLACE ORDER
+    # --------------------------------------------------
 
     def test_14_place_order_after_confirmation(self):
+        self.clear_user_cart("order-user")
 
-        self.clear_order_user_cart()
-
-        add_response = self.client.post(
-            "/api/cart/items",
-            json={
-                "user_id": "order-user",
-                "dish_id": 3,
-                "quantity": 1
-            }
-        )
+        add_response = self.add_order_user_item(3)
 
         self.assertEqual(add_response.status_code, 200)
 
@@ -611,39 +603,25 @@ class TestTwiggyAPI(unittest.TestCase):
 
         confirmation_id = preview.json()["confirmation_id"]
 
-        place = self.client.post(
-            "/api/orders/place",
-            json={
-                "user_id": "order-user",
-                "confirmation_id": confirmation_id
-            }
-        )
+        place = self.place_order_user_order(confirmation_id)
 
         self.assertEqual(place.status_code, 200)
 
         self.assertEqual(
             place.json()["status"],
-            "PLACED"
+            "PLACED",
         )
 
         self.assertIn("delivery_address", place.json())
 
-    # ----------------------------------------------
+    # --------------------------------------------------
     # 15. TRACK ORDER
-    # ----------------------------------------------
+    # --------------------------------------------------
 
     def test_15_track_order(self):
+        self.clear_user_cart("order-user")
 
-        self.clear_order_user_cart()
-
-        add_response = self.client.post(
-            "/api/cart/items",
-            json={
-                "user_id": "order-user",
-                "dish_id": 4,
-                "quantity": 1
-            }
-        )
+        add_response = self.add_order_user_item(4)
 
         self.assertEqual(add_response.status_code, 200)
 
@@ -653,46 +631,32 @@ class TestTwiggyAPI(unittest.TestCase):
 
         confirmation_id = preview.json()["confirmation_id"]
 
-        place = self.client.post(
-            "/api/orders/place",
-            json={
-                "user_id": "order-user",
-                "confirmation_id": confirmation_id
-            }
-        )
+        place = self.place_order_user_order(confirmation_id)
 
         self.assertEqual(place.status_code, 200)
 
         tracking = self.client.get(
             f"/api/orders/{confirmation_id}",
-            params={"user_id": "order-user"}
+            headers=self.headers["order-user"],
         )
 
         self.assertEqual(tracking.status_code, 200)
 
         self.assertEqual(
             tracking.json()["status"],
-            "PLACED"
+            "PLACED",
         )
 
         self.assertIn("delivery_address", tracking.json())
 
-    # ----------------------------------------------
+    # --------------------------------------------------
     # 16. CANCEL ORDER
-    # ----------------------------------------------
+    # --------------------------------------------------
 
     def test_16_cancel_order(self):
+        self.clear_user_cart("order-user")
 
-        self.clear_order_user_cart()
-
-        add_response = self.client.post(
-            "/api/cart/items",
-            json={
-                "user_id": "order-user",
-                "dish_id": 5,
-                "quantity": 1
-            }
-        )
+        add_response = self.add_order_user_item(5)
 
         self.assertEqual(add_response.status_code, 200)
 
@@ -702,43 +666,99 @@ class TestTwiggyAPI(unittest.TestCase):
 
         confirmation_id = preview.json()["confirmation_id"]
 
-        place = self.client.post(
-            "/api/orders/place",
-            json={
-                "user_id": "order-user",
-                "confirmation_id": confirmation_id
-            }
-        )
+        place = self.place_order_user_order(confirmation_id)
 
         self.assertEqual(place.status_code, 200)
 
         cancellation = self.client.post(
             f"/api/orders/{confirmation_id}/cancel",
+            headers=self.headers["order-user"],
             json={
-                "user_id": "order-user",
                 "reason": "Automated integration test"
-            }
+            },
         )
 
         self.assertEqual(cancellation.status_code, 200)
 
         self.assertEqual(
             cancellation.json()["status"],
-            "CANCELLED"
+            "CANCELLED",
         )
 
-    # ----------------------------------------------
+    # --------------------------------------------------
     # 17. INVALID CONFIRMATION
-    # ----------------------------------------------
+    # --------------------------------------------------
 
     def test_17_invalid_confirmation_returns_404(self):
-
         response = self.client.post(
             "/api/orders/place",
+            headers=self.headers["order-user"],
             json={
-                "user_id": "order-user",
                 "confirmation_id": "invalid-confirmation-id"
-            }
+            },
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    # --------------------------------------------------
+    # 18. CROSS-CUSTOMER ADDRESS ISOLATION
+    # --------------------------------------------------
+
+    def test_18_cross_customer_address_access_returns_404(self):
+        db = TestingSessionLocal()
+
+        try:
+            other_address = DeliveryAddress(
+                user_id="test-user",
+                label="Private Address",
+                recipient_name="Test Customer",
+                phone="9000000000",
+                address_line1="Private Test Address",
+                city="Hyderabad",
+                state="Telangana",
+                postal_code="500081",
+                is_default=False,
+            )
+
+            db.add(other_address)
+            db.commit()
+
+            address_id = other_address.id
+
+        finally:
+            db.close()
+
+        response = self.client.get(
+            f"/api/addresses/{address_id}",
+            headers=self.headers["order-user"],
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+    # --------------------------------------------------
+    # 19. CROSS-CUSTOMER ORDER ISOLATION
+    # --------------------------------------------------
+
+    def test_19_cross_customer_order_access_returns_404(self):
+        self.clear_user_cart("order-user")
+
+        add_response = self.add_order_user_item(6)
+
+        self.assertEqual(add_response.status_code, 200)
+
+        preview = self.create_order_preview()
+
+        self.assertEqual(preview.status_code, 200)
+
+        confirmation_id = preview.json()["confirmation_id"]
+
+        place = self.place_order_user_order(confirmation_id)
+
+        self.assertEqual(place.status_code, 200)
+
+        response = self.client.get(
+            f"/api/orders/{confirmation_id}",
+            headers=self.headers["test-user"],
         )
 
         self.assertEqual(response.status_code, 404)
@@ -746,4 +766,3 @@ class TestTwiggyAPI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

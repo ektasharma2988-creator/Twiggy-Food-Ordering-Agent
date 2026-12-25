@@ -9,9 +9,14 @@ from backend.app.models import entities
 
 from backend.app.core.database import init_db
 from backend.app.services.seed import seed_data
+
+# Existing commerce router
 from backend.app.api.routes import router
 
-# Import Genie AI router
+# Customer authentication router
+from backend.app.api.auth_routes import router as auth_router
+
+# Genie AI router
 from genie.app import router as genie_router
 
 
@@ -34,8 +39,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Twiggy Food Ordering API",
-    description="Restaurant search, menus, carts, food ordering and Genie AI",
-    version="1.1.0",
+    description=(
+        "Restaurant search, menus, customer authentication, "
+        "carts, food ordering and Genie AI"
+    ),
+    version="1.2.0",
     lifespan=lifespan
 )
 
@@ -52,7 +60,10 @@ app.add_middleware(
 # Existing commerce routes
 app.include_router(router)
 
-# New Genie AI routes
+# Customer authentication routes
+app.include_router(auth_router)
+
+# Genie AI routes
 app.include_router(genie_router)
 
 
