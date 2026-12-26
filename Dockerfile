@@ -9,4 +9,4 @@ COPY . /app
 
 EXPOSE 8012 8011
 
-CMD ["python", "-m", "uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8012"]
+CMD ["sh", "-c", "exec python -m uvicorn backend.app.main:app --host 0.0.0.0 --port ${PORT:-8012}"]

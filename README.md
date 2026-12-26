@@ -210,7 +210,7 @@ Activate it on Windows PowerShell:
 ### 3. Install dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 ```
 
 ### 4. Configure environment variables
@@ -222,7 +222,7 @@ Example:
 ```env
 DATABASE_URL=sqlite:///./twiggy.db
 
-TWIGGY_API_URL=http://127.0.0.1:8010
+TWIGGY_API_URL=http://127.0.0.1:8012
 
 JWT_SECRET_KEY=YOUR_SECURE_RANDOM_SECRET
 JWT_ALGORITHM=HS256
@@ -238,25 +238,25 @@ Replace the placeholder secrets with your own credentials.
 ### 5. Start the backend
 
 ```powershell
-python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8010
+python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8012
 ```
 
 The API will be available at:
 
 ```text
-http://127.0.0.1:8010
+http://127.0.0.1:8012
 ```
 
 ### 6. Open Swagger documentation
 
 ```text
-http://127.0.0.1:8010/docs
+http://127.0.0.1:8012/docs
 ```
 
 OpenAPI JSON:
 
 ```text
-http://127.0.0.1:8010/openapi.json
+http://127.0.0.1:8012/openapi.json
 ```
 
 ---
@@ -318,10 +318,10 @@ Customer-specific endpoints require a
 
 Twiggy provides a stdio MCP server in `mcp_server/server.py`. VS Code configuration is in `.vscode/mcp.json`.
 
-1. Start Twiggy backend on port 8010:
+1. Start Twiggy backend on port 8012:
 
    ```powershell
-   python -m uvicorn backend.app.main:app --reload --port 8010
+   python -m uvicorn backend.app.main:app --reload --port 8012
    ```
 
 2. In VS Code, open **Command Palette → MCP: List Servers**, select `twiggy`, and start it.
@@ -331,7 +331,7 @@ Twiggy provides a stdio MCP server in `mcp_server/server.py`. VS Code configurat
 The MCP configuration:
 
 - Runs `mcp_server/server.py` using Python.
-- Uses `http://127.0.0.1:8010` as `TWIGGY_API_URL`.
+- Uses `http://127.0.0.1:8012` as `TWIGGY_API_URL`.
 - Supplies `TWIGGY_ACCESS_TOKEN` through a password prompt rather than storing it in the repository.
 
 Registered tools:
@@ -350,7 +350,7 @@ Registered tools:
 For a terminal stdio launch:
 
 ```powershell
-$env:TWIGGY_API_URL="http://127.0.0.1:8010"
+$env:TWIGGY_API_URL="http://127.0.0.1:8012"
 $env:TWIGGY_ACCESS_TOKEN="<authenticated customer JWT>"
 python mcp_server/server.py
 ```

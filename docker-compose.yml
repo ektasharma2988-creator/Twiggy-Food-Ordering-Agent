@@ -5,6 +5,10 @@ services:
       - "8012:8012"
     env_file:
       - .env
+    environment:
+      DATABASE_URL: sqlite:////data/twiggy.db
+    volumes:
+      - twiggy-data:/data
   mcp:
     build: .
     command: ["python", "mcp_server/server.py"]
@@ -17,3 +21,6 @@ services:
       TWIGGY_API_URL: http://api:8012
     depends_on:
       - api
+
+volumes:
+  twiggy-data:

@@ -14,15 +14,24 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(PROJECT_ROOT / ".env")
 
 API_KEY = os.getenv("GEMINI_API_KEY")
-API_BASE_URL = os.getenv(
-    "TWIGGY_API_URL",
-    "http://127.0.0.1:8000"
+# Genie calls this same app, so default to the port it is running on.
+API_BASE_URL = (
+    os.getenv("TWIGGY_API_URL")
+    or f"http://127.0.0.1:{os.getenv('PORT', '8012')}"
 ).rstrip("/")
+MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
-if not API_KEY:
-    raise RuntimeError("GEMINI_API_KEY is missing from .env")
+# Without a key the rest of Twiggy still runs; only Genie is switched off.
+client = genai.Client(api_key=API_KEY) if API_KEY else None
 
-client = genai.Client(api_key=API_KEY)
+
+def require_client():
+    if client is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Genie is not set up yet. Add GEMINI_API_KEY on the server.",
+        )
+    return client
 
 router = APIRouter(prefix="/genie", tags=["Genie AI"])
 
@@ -39,6 +48,7 @@ async def speech_to_text(audio: UploadFile = File(...)):
     }:
         raise HTTPException(status_code=415, detail="Unsupported audio format")
 
+    gemini = require_client()
     audio_bytes = await audio.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="No audio data received")
@@ -46,8 +56,8 @@ async def speech_to_text(audio: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail="Audio exceeds 15 MB")
 
     try:
-        response = client.models.generate_content(
-            model="gemini-2.5-flash",
+        response = gemini.models.generate_content(
+            model=MODEL,
             contents=[
                 types.Part.from_bytes(
                     data=audio_bytes,
@@ -150,6 +160,29 @@ def get_twiggy_data():
         )
 
 
+def compact_context(data):
+    """One line per dish. The raw records are several times larger."""
+    lines = []
+    for restaurant in data["restaurants"]:
+        lines.append(
+            f"\n{restaurant['name']} (restaurant id {restaurant['id']}, "
+            f"{restaurant['city']}, {restaurant['cuisine']}, "
+            f"rating {restaurant['rating']}, {restaurant['eta_minutes']} min)"
+        )
+        for dish in restaurant["menu_details"]["menu"]:
+            if not dish["available"]:
+                continue
+            diet = "veg" if dish["is_veg"] else "non-veg"
+            if dish["is_jain_friendly"]:
+                diet += ", jain"
+            allergens = ", ".join(dish["allergens"] or []) or "none listed"
+            lines.append(
+                f"- {dish['name']} | Rs {dish['price']:g} | {diet} | "
+                f"{dish['cuisine']} | allergens: {allergens}"
+            )
+    return "\n".join(lines)
+
+
 # Serve Genie website
 @router.get("/ui", include_in_schema=False)
 def genie_home():
@@ -169,16 +202,18 @@ def genie_home():
 @router.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest):
 
+    gemini = require_client()
+
     # Step 1: Fetch actual Twiggy database records
     twiggy_data = get_twiggy_data()
 
     # Step 2: Prepare real database context
-    database_context = str(twiggy_data)
+    database_context = compact_context(twiggy_data)
 
     # Step 3: Ask Gemini to answer using this context
     try:
-        response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+        response = gemini.models.generate_content(
+            model=MODEL,
             contents=(
                 SYSTEM_INSTRUCTION
                 + "\n\nREAL TWIGGY DATABASE DATA:\n"
