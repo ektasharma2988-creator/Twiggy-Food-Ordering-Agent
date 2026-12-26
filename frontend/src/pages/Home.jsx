@@ -52,10 +52,47 @@ function Home({ user, onExplore, onSignup, onLogin }) {
           )}
         </div>
 
-        <div className="flex items-center justify-center">
-          <div className="flex h-80 w-80 items-center justify-center rounded-full bg-orange-200 text-9xl shadow-inner md:h-96 md:w-96">
-            🍱
-          </div>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            ['biryani', 'Biryani'],
+            ['dosa', 'Masala Dosa'],
+            ['thali', 'Indian Thali'],
+            ['paneer', 'Paneer Tikka'],
+          ].map(([image, label]) => (
+            <figure key={image} className="overflow-hidden rounded-2xl bg-white shadow-sm">
+              <img
+                src={`/images/dishes/${image}.svg`}
+                alt={label}
+                loading="lazy"
+                className="h-36 w-full object-cover md:h-44"
+              />
+              <figcaption className="px-3 py-2 text-center text-sm font-bold">
+                {label}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
+
+      <section className="mt-16">
+        <h2 className="text-2xl font-black">Indian favourites</h2>
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          {[
+            ['biryani', 'Biryani'],
+            ['dosa', 'Masala Dosa'],
+            ['thali', 'Indian Thali'],
+            ['paneer', 'Paneer Tikka'],
+            ['chole', 'Chole'],
+            ['gulab-jamun', 'Gulab Jamun'],
+          ].map(([image, label]) => (
+            <img
+              key={image}
+              src={`/images/dishes/${image}.svg`}
+              alt={`${label} dish`}
+              loading="lazy"
+              className="h-52 w-full rounded-2xl object-cover shadow-sm"
+            />
+          ))}
         </div>
       </section>
 

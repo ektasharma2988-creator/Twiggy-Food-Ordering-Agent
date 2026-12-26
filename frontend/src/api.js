@@ -1,5 +1,6 @@
 
-const API_BASE_URL = 'http://127.0.0.1:8010'
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || 'http://localhost:8012'
 
 export async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem('twiggy_token')
@@ -13,10 +14,17 @@ export async function apiRequest(endpoint, options = {}) {
     headers.Authorization = `Bearer ${token}`
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  })
+  let response
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+    })
+  } catch {
+    throw new Error(
+      `Cannot reach Twiggy backend at ${API_BASE_URL}. Check that the backend is running and that this browser can access 127.0.0.1.`
+    )
+  }
 
   const data = await response.json().catch(() => ({}))
 
@@ -24,7 +32,9 @@ export async function apiRequest(endpoint, options = {}) {
     const message =
       typeof data.detail === 'string'
         ? data.detail
-        : 'Something went wrong. Please try again.'
+        : Array.isArray(data.detail)
+          ? data.detail.map((item) => item.msg || 'Invalid request.').join(' ')
+          : 'Something went wrong. Please try again.'
 
     throw new Error(message)
   }

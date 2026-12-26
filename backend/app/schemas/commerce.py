@@ -64,7 +64,7 @@ class DeliveryAddressCreate(BaseModel):
             raise ValueError("Enter a valid 10-digit Indian mobile number")
         return digits
 
-    @field_validator("recipient_name", "address_line1", "address_line2", "city", "state")
+    @field_validator("recipient_name", "address_line2", "city", "state")
     @classmethod
     def validate_text(cls, value: str):
         if not value or not any(character.isalpha() for character in value):

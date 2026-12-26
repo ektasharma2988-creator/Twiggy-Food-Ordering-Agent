@@ -1,0 +1,722 @@
+[
+  {
+    "id": 1,
+    "name": "Deccan Spice House",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/deccan-spice-house.svg"
+  },
+  {
+    "id": 2,
+    "name": "Nizam's Royal Kitchen",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/nizam-s-royal-kitchen.svg"
+  },
+  {
+    "id": 3,
+    "name": "Charminar Food Courtyard",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/charminar-food-courtyard.svg"
+  },
+  {
+    "id": 4,
+    "name": "Golconda Gourmet",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/golconda-gourmet.svg"
+  },
+  {
+    "id": 5,
+    "name": "Hyderabadi Dum Junction",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/hyderabadi-dum-junction.svg"
+  },
+  {
+    "id": 6,
+    "name": "Bawarchi Heritage Kitchen",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/bawarchi-heritage-kitchen.svg"
+  },
+  {
+    "id": 7,
+    "name": "Pearl City Dining",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/pearl-city-dining.svg"
+  },
+  {
+    "id": 8,
+    "name": "The Kebab Darbar",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/the-kebab-darbar.svg"
+  },
+  {
+    "id": 9,
+    "name": "Telangana Taste Studio",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/telangana-taste-studio.svg"
+  },
+  {
+    "id": 10,
+    "name": "Qutb Shahi Feast",
+    "city": "Hyderabad",
+    "image_url": "/images/restaurants/qutb-shahi-feast.svg"
+  },
+  {
+    "id": 11,
+    "name": "Namma Ooru Kitchen",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/namma-ooru-kitchen.svg"
+  },
+  {
+    "id": 12,
+    "name": "Malnad Pepper House",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/malnad-pepper-house.svg"
+  },
+  {
+    "id": 13,
+    "name": "Garden City Gourmet",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/garden-city-gourmet.svg"
+  },
+  {
+    "id": 14,
+    "name": "Bengaluru Breakfast Club",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/bengaluru-breakfast-club.svg"
+  },
+  {
+    "id": 15,
+    "name": "Mysore Masala Kitchen",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/mysore-masala-kitchen.svg"
+  },
+  {
+    "id": 16,
+    "name": "Silicon Valley Diner",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/silicon-valley-diner.svg"
+  },
+  {
+    "id": 17,
+    "name": "Filter Coffee & Co.",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/filter-coffee-co.svg"
+  },
+  {
+    "id": 18,
+    "name": "Udupi Heritage Table",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/udupi-heritage-table.svg"
+  },
+  {
+    "id": 19,
+    "name": "South Spice District",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/south-spice-district.svg"
+  },
+  {
+    "id": 20,
+    "name": "Cubbon Park Bistro",
+    "city": "Bengaluru",
+    "image_url": "/images/restaurants/cubbon-park-bistro.svg"
+  },
+  {
+    "id": 21,
+    "name": "Bombay Coastal Kitchen",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/bombay-coastal-kitchen.svg"
+  },
+  {
+    "id": 22,
+    "name": "Marine Drive Diner",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/marine-drive-diner.svg"
+  },
+  {
+    "id": 23,
+    "name": "Konkan Curry House",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/konkan-curry-house.svg"
+  },
+  {
+    "id": 24,
+    "name": "Gateway Gourmet",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/gateway-gourmet.svg"
+  },
+  {
+    "id": 25,
+    "name": "Dabbawala Dining Co.",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/dabbawala-dining-co.svg"
+  },
+  {
+    "id": 26,
+    "name": "Bandra Bistro",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/bandra-bistro.svg"
+  },
+  {
+    "id": 27,
+    "name": "Malabar Wharf Kitchen",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/malabar-wharf-kitchen.svg"
+  },
+  {
+    "id": 28,
+    "name": "Chowpatty Food Studio",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/chowpatty-food-studio.svg"
+  },
+  {
+    "id": 29,
+    "name": "Mumbai Masala Junction",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/mumbai-masala-junction.svg"
+  },
+  {
+    "id": 30,
+    "name": "The Parsi Platter",
+    "city": "Mumbai",
+    "image_url": "/images/restaurants/the-parsi-platter.svg"
+  },
+  {
+    "id": 31,
+    "name": "Dilli Darbar Kitchen",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/dilli-darbar-kitchen.svg"
+  },
+  {
+    "id": 32,
+    "name": "Chandni Chowk Tandoor",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/chandni-chowk-tandoor.svg"
+  },
+  {
+    "id": 33,
+    "name": "Mughal Courtyard",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/mughal-courtyard.svg"
+  },
+  {
+    "id": 34,
+    "name": "Capital Spice Lounge",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/capital-spice-lounge.svg"
+  },
+  {
+    "id": 35,
+    "name": "Yamuna Food Works",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/yamuna-food-works.svg"
+  },
+  {
+    "id": 36,
+    "name": "Punjabi Zaika House",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/punjabi-zaika-house.svg"
+  },
+  {
+    "id": 37,
+    "name": "Connaught Gourmet",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/connaught-gourmet.svg"
+  },
+  {
+    "id": 38,
+    "name": "Purani Dilli Rasoi",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/purani-dilli-rasoi.svg"
+  },
+  {
+    "id": 39,
+    "name": "Rajpath Dining Room",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/rajpath-dining-room.svg"
+  },
+  {
+    "id": 40,
+    "name": "The Tandoori Baithak",
+    "city": "Delhi NCR",
+    "image_url": "/images/restaurants/the-tandoori-baithak.svg"
+  },
+  {
+    "id": 41,
+    "name": "Marina Bay Kitchen",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/marina-bay-kitchen.svg"
+  },
+  {
+    "id": 42,
+    "name": "Madras Heritage Meals",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/madras-heritage-meals.svg"
+  },
+  {
+    "id": 43,
+    "name": "Coromandel Spice House",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/coromandel-spice-house.svg"
+  },
+  {
+    "id": 44,
+    "name": "Mylapore Tiffin Room",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/mylapore-tiffin-room.svg"
+  },
+  {
+    "id": 45,
+    "name": "Chettinad Pepper Palace",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/chettinad-pepper-palace.svg"
+  },
+  {
+    "id": 46,
+    "name": "Kapaleeshwarar Kitchen",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/kapaleeshwarar-kitchen.svg"
+  },
+  {
+    "id": 47,
+    "name": "Tamil Harvest Table",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/tamil-harvest-table.svg"
+  },
+  {
+    "id": 48,
+    "name": "Bay of Bengal Bistro",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/bay-of-bengal-bistro.svg"
+  },
+  {
+    "id": 49,
+    "name": "Filter Kaapi Corner",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/filter-kaapi-corner.svg"
+  },
+  {
+    "id": 50,
+    "name": "Sangam Food Studio",
+    "city": "Chennai",
+    "image_url": "/images/restaurants/sangam-food-studio.svg"
+  },
+  {
+    "id": 51,
+    "name": "Peshwa's Dining Hall",
+    "city": "Pune",
+    "image_url": "/images/restaurants/peshwa-s-dining-hall.svg"
+  },
+  {
+    "id": 52,
+    "name": "Deccan Darbar",
+    "city": "Pune",
+    "image_url": "/images/restaurants/deccan-darbar.svg"
+  },
+  {
+    "id": 53,
+    "name": "Puneri Patang Kitchen",
+    "city": "Pune",
+    "image_url": "/images/restaurants/puneri-patang-kitchen.svg"
+  },
+  {
+    "id": 54,
+    "name": "Sahyadri Spice House",
+    "city": "Pune",
+    "image_url": "/images/restaurants/sahyadri-spice-house.svg"
+  },
+  {
+    "id": 55,
+    "name": "Maratha Feast Studio",
+    "city": "Pune",
+    "image_url": "/images/restaurants/maratha-feast-studio.svg"
+  },
+  {
+    "id": 56,
+    "name": "Shaniwar Gourmet",
+    "city": "Pune",
+    "image_url": "/images/restaurants/shaniwar-gourmet.svg"
+  },
+  {
+    "id": 57,
+    "name": "Maval Mountain Kitchen",
+    "city": "Pune",
+    "image_url": "/images/restaurants/maval-mountain-kitchen.svg"
+  },
+  {
+    "id": 58,
+    "name": "Pune Platter Works",
+    "city": "Pune",
+    "image_url": "/images/restaurants/pune-platter-works.svg"
+  },
+  {
+    "id": 59,
+    "name": "Bhimthadi Food Court",
+    "city": "Pune",
+    "image_url": "/images/restaurants/bhimthadi-food-court.svg"
+  },
+  {
+    "id": 60,
+    "name": "Mulshi Lakeside Bistro",
+    "city": "Pune",
+    "image_url": "/images/restaurants/mulshi-lakeside-bistro.svg"
+  },
+  {
+    "id": 61,
+    "name": "Bengal Bon Appetit",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/bengal-bon-appetit.svg"
+  },
+  {
+    "id": 62,
+    "name": "Hooghly Riverside Kitchen",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/hooghly-riverside-kitchen.svg"
+  },
+  {
+    "id": 63,
+    "name": "Park Street Pantry",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/park-street-pantry.svg"
+  },
+  {
+    "id": 64,
+    "name": "Howrah Food Junction",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/howrah-food-junction.svg"
+  },
+  {
+    "id": 65,
+    "name": "Zamindar's Dining Room",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/zamindar-s-dining-room.svg"
+  },
+  {
+    "id": 66,
+    "name": "Rosogolla & Rasoi",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/rosogolla-rasoi.svg"
+  },
+  {
+    "id": 67,
+    "name": "The Calcutta Culinary Club",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/the-calcutta-culinary-club.svg"
+  },
+  {
+    "id": 68,
+    "name": "Sunderban Seafood House",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/sunderban-seafood-house.svg"
+  },
+  {
+    "id": 69,
+    "name": "Adda Food Atelier",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/adda-food-atelier.svg"
+  },
+  {
+    "id": 70,
+    "name": "Maachh Bhaja Kitchen",
+    "city": "Kolkata",
+    "image_url": "/images/restaurants/maachh-bhaja-kitchen.svg"
+  },
+  {
+    "id": 71,
+    "name": "Sabarmati Spice Kitchen",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/sabarmati-spice-kitchen.svg"
+  },
+  {
+    "id": 72,
+    "name": "Amdavadi Thali House",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/amdavadi-thali-house.svg"
+  },
+  {
+    "id": 73,
+    "name": "Gujarati Rasoi Heritage",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/gujarati-rasoi-heritage.svg"
+  },
+  {
+    "id": 74,
+    "name": "Manek Chowk Gourmet",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/manek-chowk-gourmet.svg"
+  },
+  {
+    "id": 75,
+    "name": "Kathiyawad Food Studio",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/kathiyawad-food-studio.svg"
+  },
+  {
+    "id": 76,
+    "name": "Pol Street Dining",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/pol-street-dining.svg"
+  },
+  {
+    "id": 77,
+    "name": "Saurashtra Swad",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/saurashtra-swad.svg"
+  },
+  {
+    "id": 78,
+    "name": "Thepla & Tadka",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/thepla-tadka.svg"
+  },
+  {
+    "id": 79,
+    "name": "Heritage of Gujarat",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/heritage-of-gujarat.svg"
+  },
+  {
+    "id": 80,
+    "name": "Riverfront Dining Co.",
+    "city": "Ahmedabad",
+    "image_url": "/images/restaurants/riverfront-dining-co.svg"
+  },
+  {
+    "id": 81,
+    "name": "Pink City Royal Rasoi",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/pink-city-royal-rasoi.svg"
+  },
+  {
+    "id": 82,
+    "name": "Amber Fort Kitchen",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/amber-fort-kitchen.svg"
+  },
+  {
+    "id": 83,
+    "name": "Marwar Spice Palace",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/marwar-spice-palace.svg"
+  },
+  {
+    "id": 84,
+    "name": "Hawa Mahal Dining",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/hawa-mahal-dining.svg"
+  },
+  {
+    "id": 85,
+    "name": "Shekhawati Food House",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/shekhawati-food-house.svg"
+  },
+  {
+    "id": 86,
+    "name": "Rajputana Feast",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/rajputana-feast.svg"
+  },
+  {
+    "id": 87,
+    "name": "Thar Desert Kitchen",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/thar-desert-kitchen.svg"
+  },
+  {
+    "id": 88,
+    "name": "Mewar Maharaja's Table",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/mewar-maharaja-s-table.svg"
+  },
+  {
+    "id": 89,
+    "name": "Johari Bazaar Bistro",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/johari-bazaar-bistro.svg"
+  },
+  {
+    "id": 90,
+    "name": "Rajasthani Rang Mahal",
+    "city": "Jaipur",
+    "image_url": "/images/restaurants/rajasthani-rang-mahal.svg"
+  },
+  {
+    "id": 91,
+    "name": "Awadh Royal Kitchen",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/awadh-royal-kitchen.svg"
+  },
+  {
+    "id": 92,
+    "name": "Gomti Gourmet House",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/gomti-gourmet-house.svg"
+  },
+  {
+    "id": 93,
+    "name": "Tehzeeb Tandoor",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/tehzeeb-tandoor.svg"
+  },
+  {
+    "id": 94,
+    "name": "Nawabi Zaika",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/nawabi-zaika.svg"
+  },
+  {
+    "id": 95,
+    "name": "Bara Imambara Bistro",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/bara-imambara-bistro.svg"
+  },
+  {
+    "id": 96,
+    "name": "Galouti Gourmet",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/galouti-gourmet.svg"
+  },
+  {
+    "id": 97,
+    "name": "Chowk-e-Awadh",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/chowk-e-awadh.svg"
+  },
+  {
+    "id": 98,
+    "name": "Lucknowi Dastarkhwan",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/lucknowi-dastarkhwan.svg"
+  },
+  {
+    "id": 99,
+    "name": "Tunday Heritage Table",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/tunday-heritage-table.svg"
+  },
+  {
+    "id": 100,
+    "name": "Kaiserbagh Kitchen",
+    "city": "Lucknow",
+    "image_url": "/images/restaurants/kaiserbagh-kitchen.svg"
+  },
+  {
+    "id": 101,
+    "name": "Fort Kochi Seafood Co.",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/fort-kochi-seafood-co.svg"
+  },
+  {
+    "id": 102,
+    "name": "Malabar Monsoon Kitchen",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/malabar-monsoon-kitchen.svg"
+  },
+  {
+    "id": 103,
+    "name": "Backwater Spice House",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/backwater-spice-house.svg"
+  },
+  {
+    "id": 104,
+    "name": "Muziris Heritage Dining",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/muziris-heritage-dining.svg"
+  },
+  {
+    "id": 105,
+    "name": "Coconut Grove Bistro",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/coconut-grove-bistro.svg"
+  },
+  {
+    "id": 106,
+    "name": "Kerala Pepper Wharf",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/kerala-pepper-wharf.svg"
+  },
+  {
+    "id": 107,
+    "name": "Arabian Sea Platter",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/arabian-sea-platter.svg"
+  },
+  {
+    "id": 108,
+    "name": "Mattancherry Food Studio",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/mattancherry-food-studio.svg"
+  },
+  {
+    "id": 109,
+    "name": "Alleppey Harvest Kitchen",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/alleppey-harvest-kitchen.svg"
+  },
+  {
+    "id": 110,
+    "name": "Travancore Taste House",
+    "city": "Kochi",
+    "image_url": "/images/restaurants/travancore-taste-house.svg"
+  },
+  {
+    "id": 111,
+    "name": "Sukhna Lake Bistro",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/sukhna-lake-bistro.svg"
+  },
+  {
+    "id": 112,
+    "name": "Punjabi Tadka Junction",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/punjabi-tadka-junction.svg"
+  },
+  {
+    "id": 113,
+    "name": "Rock Garden Kitchen",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/rock-garden-kitchen.svg"
+  },
+  {
+    "id": 114,
+    "name": "Shivalik Spice House",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/shivalik-spice-house.svg"
+  },
+  {
+    "id": 115,
+    "name": "Chandigarh Culinary Club",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/chandigarh-culinary-club.svg"
+  },
+  {
+    "id": 116,
+    "name": "Rose Garden Dining",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/rose-garden-dining.svg"
+  },
+  {
+    "id": 117,
+    "name": "Tricity Gourmet Works",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/tricity-gourmet-works.svg"
+  },
+  {
+    "id": 118,
+    "name": "The Punjabi Zaika",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/the-punjabi-zaika.svg"
+  },
+  {
+    "id": 119,
+    "name": "Sector Seventeen Kitchen",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/sector-seventeen-kitchen.svg"
+  },
+  {
+    "id": 120,
+    "name": "Northern Harvest Table",
+    "city": "Chandigarh",
+    "image_url": "/images/restaurants/northern-harvest-table.svg"
+  }
+]

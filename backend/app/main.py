@@ -11,6 +11,8 @@ from backend.app.core.database import init_db, SessionLocal
 from backend.app.models.entities import DeliveryCoverage
 from backend.app.services.seed import seed_data
 import os
+import json
+from pathlib import Path
 
 # Existing commerce router
 from backend.app.api.routes import router
@@ -33,19 +35,18 @@ async def lifespan(app: FastAPI):
     db = SessionLocal()
     try:
         if db.query(DeliveryCoverage).count() == 0:
-            pins = {
-                pin.strip()
-                for pin in os.getenv(
-                    "TWIGGY_DELIVERY_PIN_CODES",
-                    "500001,500002,500003,500032,500081",
-                ).split(",")
-                if pin.strip()
-            }
-            for pin in pins:
+            coverage_file = (
+                Path(__file__).resolve().parents[1]
+                / "app"
+                / "data"
+                / "delivery_coverage_12_cities.json"
+            )
+            coverage_defaults = json.loads(coverage_file.read_text(encoding="utf-8"))["coverage"]
+            for area in coverage_defaults:
                 db.add(DeliveryCoverage(
-                    postal_code=pin,
-                    city="Hyderabad",
-                    state="Telangana",
+                    postal_code=area["postal_code"],
+                    city=area["city"],
+                    state=area["state"],
                     estimated_delivery_minutes=45,
                     is_active=True,
                 ))
@@ -72,12 +73,17 @@ app = FastAPI(
 )
 
 
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "*").split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=cors_origins,
     allow_credentials=False,
     allow_methods=["*"],
-    allow_headers=["*"]
+    allow_headers=["*"],
 )
 
 

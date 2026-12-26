@@ -10,7 +10,10 @@
   "servers": {
     "twiggy-remote": {
       "type": "http",
-      "url": "http://127.0.0.1:8011/mcp"
+      "url": "http://127.0.0.1:8011/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:twiggyAccessToken}"
+      }
     },
     "twiggy": {
       "type": "stdio",
@@ -19,7 +22,7 @@
         "${workspaceFolder}/mcp_server/server.py"
       ],
       "env": {
-        "TWIGGY_API_URL": "http://127.0.0.1:8010",
+        "TWIGGY_API_URL": "http://127.0.0.1:8012",
         "TWIGGY_ACCESS_TOKEN": "${input:twiggyAccessToken}",
         "MCP_TRANSPORT": "stdio"
       }

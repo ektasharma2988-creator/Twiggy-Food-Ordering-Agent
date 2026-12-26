@@ -357,6 +357,12 @@ python mcp_server/server.py
 
 The server has no HTTP browser URL; it communicates with an MCP-compatible client over stdio.
 
+## Deployment
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for frontend, backend, MCP, Docker, Render, Railway, Vercel and judge setup.
+
+The repository includes deployment templates, but a hosted public deployment URL and platform secrets must still be configured by the deployer. Localhost URLs are not reachable by remote judges.
+
 ## 40 Intent Test Dataset
 
 The curated intent suite is stored in `backend/app/tests/sample_test_cases.json`.

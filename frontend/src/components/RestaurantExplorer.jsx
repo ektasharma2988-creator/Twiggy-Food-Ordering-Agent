@@ -221,9 +221,16 @@ function RestaurantExplorer({
               key={restaurant.id}
               className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
             >
-              <div className="flex h-36 items-center justify-center bg-orange-100 text-7xl">
-                🍽️
-              </div>
+              <img
+                src={restaurant.image_url || '/vite.svg'}
+                alt={`${restaurant.name} restaurant`}
+                loading="lazy"
+                onError={(event) => {
+                  event.currentTarget.onerror = null
+                  event.currentTarget.src = '/vite.svg'
+                }}
+                className="h-36 w-full object-cover"
+              />
 
               <div className="p-5">
                 <h3 className="text-xl font-bold">

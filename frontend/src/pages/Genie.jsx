@@ -28,7 +28,9 @@ function Genie({
 
     const token = localStorage.getItem('twiggy_token')
     try {
-      const response = await fetch('http://127.0.0.1:8012/genie/stt', {
+      const apiBase =
+        import.meta.env.VITE_API_BASE_URL || 'http://localhost:8012'
+      const response = await fetch(`${apiBase}/genie/stt`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: formData,

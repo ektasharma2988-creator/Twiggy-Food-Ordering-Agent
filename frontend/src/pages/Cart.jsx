@@ -139,11 +139,17 @@ export default function Cart() {
     setBusy(true)
     setError('')
     setMessage('')
+    const timeout = new Promise((_, reject) =>
+      window.setTimeout(() => reject(new Error('Preview timed out. Please try again.')), 15000)
+    )
     try {
-      const previewData = await apiRequest('/api/orders/preview', {
-        method: 'POST',
-        body: JSON.stringify({ address_id: Number(selectedAddress) }),
-      })
+      const previewData = await Promise.race([
+        apiRequest('/api/orders/preview', {
+          method: 'POST',
+          body: JSON.stringify({ address_id: Number(selectedAddress) }),
+        }),
+        timeout,
+      ])
       setPreview(previewData)
       setMessage(previewData.message || 'Order preview ready.')
     } catch (err) {
@@ -181,6 +187,24 @@ export default function Cart() {
       await refresh()
     } catch (err) {
       setError(err.message || 'Unable to place order.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function cancelPlacedOrder() {
+    if (!placedOrder?.confirmation_id || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await apiRequest(`/api/orders/${placedOrder.confirmation_id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: 'Customer cancelled from order confirmation' }),
+      })
+      setPlacedOrder((previous) => ({ ...previous, status: 'CANCELLED' }))
+      setMessage('Order cancelled successfully.')
+    } catch (err) {
+      setError(err.message || 'Unable to cancel order.')
     } finally {
       setBusy(false)
     }
@@ -254,8 +278,18 @@ export default function Cart() {
                     <input
                       required={!['landmark'].includes(field)}
                       value={address[field]}
-                      onChange={(event) => setAddressField(field, event.target.value)}
+                      onChange={(event) => {
+                        const value = field === 'phone'
+                          ? event.target.value.replace(/\D/g, '').slice(0, 10)
+                          : field === 'postal_code'
+                            ? event.target.value.replace(/\D/g, '').slice(0, 6)
+                            : event.target.value
+                        setAddressField(field, value)
+                      }}
                       placeholder={label}
+                      inputMode={['phone', 'postal_code'].includes(field) ? 'numeric' : 'text'}
+                      pattern={field === 'phone' ? '[6-9][0-9]{9}' : field === 'postal_code' ? '[0-9]{6}' : undefined}
+                      maxLength={field === 'phone' ? 10 : field === 'postal_code' ? 6 : undefined}
                       className={`w-full rounded-lg border p-2 text-sm ${fieldErrors[field] ? 'border-red-600 bg-red-50' : 'border-stone-300'}`}
                     />
                     {fieldErrors[field] && (
@@ -300,6 +334,18 @@ export default function Cart() {
                 <button disabled={busy} onClick={placeOrder} className="mt-4 w-full rounded-xl bg-green-700 py-3 font-bold text-white disabled:bg-stone-400">
                   {busy ? 'Placing...' : 'Place Order'}
                 </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setPreview(null)
+                    setHighValueConfirmed(false)
+                    setMessage('Order preview cancelled. Review or change your cart/address and preview again.')
+                  }}
+                  className="mt-2 w-full rounded-xl border border-red-300 py-3 font-bold text-red-700"
+                >
+                  Cancel Preview
+                </button>
               </div>
             )}
           </aside>
@@ -333,7 +379,20 @@ export default function Cart() {
               <a href="/account" className="rounded-xl border px-4 py-2 font-bold">View My Orders</a>
               <a href={`/account?track=${placedOrder.confirmation_id}`} className="rounded-xl border px-4 py-2 font-bold">Track Order</a>
               <a href="/restaurants" className="rounded-xl bg-orange-600 px-4 py-2 font-bold text-white">Continue Shopping</a>
+              {placedOrder.status !== 'CANCELLED' && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={cancelPlacedOrder}
+                  className="rounded-xl border border-red-300 px-4 py-2 font-bold text-red-700"
+                >
+                  Cancel Entire Order
+                </button>
+              )}
             </div>
+            {placedOrder.status === 'CANCELLED' && (
+              <p className="mt-4 font-bold text-red-700">This order has been cancelled.</p>
+            )}
           </div>
         </div>
       )}

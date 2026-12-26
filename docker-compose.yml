@@ -1,0 +1,19 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8012:8012"
+    env_file:
+      - .env
+  mcp:
+    build: .
+    command: ["python", "mcp_server/server.py"]
+    ports:
+      - "8011:8011"
+    environment:
+      MCP_TRANSPORT: streamable-http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: 8011
+      TWIGGY_API_URL: http://api:8012
+    depends_on:
+      - api

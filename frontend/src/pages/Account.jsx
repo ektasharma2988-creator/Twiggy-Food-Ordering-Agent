@@ -1,5 +1,31 @@
 
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { apiRequest } from '../api'
+
 function Account({ user, onLogout }) {
+  const [searchParams] = useSearchParams()
+  const trackConfirmationId = searchParams.get('track')
+  const [trackedOrder, setTrackedOrder] = useState(null)
+  const [trackingError, setTrackingError] = useState('')
+
+  useEffect(() => {
+    if (!trackConfirmationId) return
+
+    let cancelled = false
+    async function trackOrder() {
+      setTrackingError('')
+      try {
+        const order = await apiRequest(`/api/orders/${trackConfirmationId}`)
+        if (!cancelled) setTrackedOrder(order)
+      } catch (error) {
+        if (!cancelled) setTrackingError(error.message || 'Unable to track order.')
+      }
+    }
+    trackOrder()
+    return () => { cancelled = true }
+  }, [trackConfirmationId])
+
   return (
     <div className="mx-auto max-w-3xl py-10">
       <section className="rounded-3xl bg-white p-8 shadow-sm md:p-10">
@@ -45,6 +71,22 @@ function Account({ user, onLogout }) {
             </p>
           </div>
         </div>
+
+        {trackConfirmationId && (
+          <section className="mt-8 rounded-xl border border-orange-200 bg-orange-50 p-5">
+            <h2 className="text-xl font-black">Track Order</h2>
+            {trackingError && <p className="mt-3 text-red-700">{trackingError}</p>}
+            {!trackedOrder && !trackingError && <p className="mt-3 text-stone-500">Loading order status...</p>}
+            {trackedOrder && (
+              <div className="mt-3 space-y-2 text-sm">
+                <p><b>Confirmation:</b> {trackedOrder.confirmation_id}</p>
+                <p><b>Status:</b> {trackedOrder.status}</p>
+                <p><b>Total:</b> ₹{trackedOrder.total}</p>
+                <p className="text-stone-500">Tracking shown here is simulated application status, not live GPS tracking.</p>
+              </div>
+            )}
+          </section>
+        )}
 
         <button
           onClick={onLogout}

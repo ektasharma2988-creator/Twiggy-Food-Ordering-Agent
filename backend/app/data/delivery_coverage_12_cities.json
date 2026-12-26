@@ -1,0 +1,16 @@
+{
+  "coverage": [
+    { "postal_code": "500001", "city": "Hyderabad", "state": "Telangana" },
+    { "postal_code": "560001", "city": "Bengaluru", "state": "Karnataka" },
+    { "postal_code": "400001", "city": "Mumbai", "state": "Maharashtra" },
+    { "postal_code": "110001", "city": "Delhi NCR", "state": "Delhi" },
+    { "postal_code": "600001", "city": "Chennai", "state": "Tamil Nadu" },
+    { "postal_code": "411001", "city": "Pune", "state": "Maharashtra" },
+    { "postal_code": "700001", "city": "Kolkata", "state": "West Bengal" },
+    { "postal_code": "380001", "city": "Ahmedabad", "state": "Gujarat" },
+    { "postal_code": "302001", "city": "Jaipur", "state": "Rajasthan" },
+    { "postal_code": "226001", "city": "Lucknow", "state": "Uttar Pradesh" },
+    { "postal_code": "682001", "city": "Kochi", "state": "Kerala" },
+    { "postal_code": "160017", "city": "Chandigarh", "state": "Chandigarh" }
+  ]
+}

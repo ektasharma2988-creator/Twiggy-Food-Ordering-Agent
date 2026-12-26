@@ -53,6 +53,11 @@ def validate_delivery_coverage(address: DeliveryAddress, db: Session):
         DeliveryCoverage.is_active.is_(True),
     ).first()
     if coverage:
+        if coverage.city and coverage.city.lower() != address.city.strip().lower():
+            raise HTTPException(
+                status_code=422,
+                detail="Delivery is not available for this PIN code in the selected city.",
+            )
         return coverage
 
     covered_pins = {
@@ -222,7 +227,8 @@ def search_restaurants(
             "rating": restaurant.rating,
             "eta_minutes": eta,
             "distance_km": restaurant.distance_km,
-            "is_open": restaurant.is_open
+            "is_open": restaurant.is_open,
+            "image_url": restaurant.image_url or "",
         })
 
     return {
@@ -599,6 +605,11 @@ def preview_order(
                 400,
                 f"{dish.name}'s restaurant is not accepting orders"
             )
+        if restaurant.city.strip().lower() != address.city.strip().lower():
+            raise HTTPException(
+                status_code=422,
+                detail=f"{restaurant.name} does not deliver to {address.city}.",
+            )
 
         subtotal = dish.price * item.quantity
         total += subtotal
@@ -754,6 +765,11 @@ def place_order(
             raise HTTPException(
                 400,
                 "A restaurant is no longer accepting orders"
+            )
+        if address and restaurant.city.strip().lower() != address.city.strip().lower():
+            raise HTTPException(
+                status_code=422,
+                detail=f"{restaurant.name} does not deliver to {address.city}.",
             )
 
     order.status = "PLACED"
