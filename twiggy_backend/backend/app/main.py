@@ -1,0 +1,115 @@
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+# Import models before initializing the database.
+from backend.app.models import entities
+
+from backend.app.core.database import init_db, SessionLocal
+from backend.app.models.entities import DeliveryCoverage
+from backend.app.services.seed import seed_data
+import os
+import json
+from pathlib import Path
+
+# Existing commerce router
+from backend.app.api.routes import router
+
+# Customer authentication router
+from backend.app.api.auth_routes import router as auth_router, eval_router
+
+# Genie AI router
+from genie.app import router as genie_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    print("===================================")
+    print("Starting Twiggy Food Ordering API")
+    print("===================================")
+
+    init_db()
+    seed_data()
+    db = SessionLocal()
+    try:
+        if db.query(DeliveryCoverage).count() == 0:
+            coverage_file = (
+                Path(__file__).resolve().parents[1]
+                / "app"
+                / "data"
+                / "delivery_coverage_12_cities.json"
+            )
+            coverage_defaults = json.loads(coverage_file.read_text(encoding="utf-8"))["coverage"]
+            for area in coverage_defaults:
+                db.add(DeliveryCoverage(
+                    postal_code=area["postal_code"],
+                    city=area["city"],
+                    state=area["state"],
+                    estimated_delivery_minutes=45,
+                    is_active=True,
+                ))
+            db.commit()
+    finally:
+        db.close()
+
+    print("Database initialized successfully!")
+    print("Sample data loaded!")
+
+    yield
+
+    print("Twiggy API shutting down...")
+
+
+app = FastAPI(
+    title="Twiggy Food Ordering API",
+    description=(
+        "Restaurant search, menus, customer authentication, "
+        "carts, food ordering and Genie AI"
+    ),
+    version="1.2.0",
+    lifespan=lifespan
+)
+
+
+cors_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ORIGINS", "*").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+# Existing commerce routes
+app.include_router(router)
+
+# Customer authentication routes
+app.include_router(auth_router)
+app.include_router(eval_router)
+
+# Genie AI routes
+app.include_router(genie_router)
+
+
+@app.get("/")
+def home():
+    return {
+        "project": "Twiggy",
+        "message": "Welcome to Twiggy Food Ordering Agent!",
+        "status": "running"
+    }
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "healthy",
+        "service": "Twiggy Commerce API"
+    }
