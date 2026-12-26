@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from 'react-router-dom'
 
+import Doodle from './components/Doodle'
 import AuthModal from './components/AuthModal'
 import RestaurantMenuModal from './components/RestaurantMenuModal'
 
@@ -175,7 +176,7 @@ function App() {
 
   // Navigation styling
   const navLinkClass = ({ isActive }) =>
-    `rounded-xl px-3 py-2 font-semibold transition ${
+    `rounded-full px-3 py-2 font-bold transition ${
       isActive
         ? 'bg-orange-100 text-orange-700'
         : 'text-stone-700 hover:bg-orange-50 hover:text-orange-600'
@@ -184,9 +185,9 @@ function App() {
   // Show loading screen while checking login
   if (sessionLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-orange-50">
+      <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
-          <div className="text-5xl">🍱</div>
+          <Doodle name="biryani" className="float mx-auto w-24" />
           <p className="mt-4 font-semibold text-stone-600">
             Preparing your Twiggy experience...
           </p>
@@ -196,17 +197,18 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-orange-50 text-stone-900">
+    <div className="min-h-screen">
 
       {/* TOP NAVIGATION */}
-      <header className="sticky top-0 z-50 border-b border-orange-100 bg-white shadow-sm">
+      <header className="sticky top-0 z-50 border-b-2 border-[#2b1b3d] bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
 
           <NavLink
             to="/"
-            className="text-3xl font-black tracking-tight text-orange-600"
+            className="font-display flex items-center gap-2 text-3xl font-extrabold text-orange-600"
           >
-            Twiggy<span className="text-stone-900">.</span>
+            <Doodle name="samosa" className="w-10 text-[#2b1b3d]" />
+            Twiggy
           </NavLink>
 
           {user && (
@@ -245,7 +247,7 @@ function App() {
 
                 <button
                   onClick={handleLogout}
-                  className="rounded-xl border border-orange-200 px-4 py-2 font-semibold hover:bg-orange-50"
+                  className="pop rounded-full bg-white px-4 py-2 font-bold"
                 >
                   Logout
                 </button>
@@ -254,14 +256,14 @@ function App() {
               <>
                 <button
                   onClick={() => setAuthMode('login')}
-                  className="rounded-xl border border-orange-200 px-4 py-2 font-semibold hover:bg-orange-50"
+                  className="pop rounded-full bg-white px-4 py-2 font-bold"
                 >
                   Login
                 </button>
 
                 <button
                   onClick={() => setAuthMode('signup')}
-                  className="rounded-xl bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700"
+                  className="pop rounded-full bg-orange-600 px-4 py-2 font-bold text-white"
                 >
                   Sign Up
                 </button>
@@ -283,7 +285,11 @@ function App() {
             element={
               <Home
                 user={user}
-                onExplore={() => navigate('/restaurants')}
+                onExplore={(category) => {
+                  setSearch('')
+                  setSelectedCategory(category)
+                  navigate('/restaurants')
+                }}
                 onSignup={() => setAuthMode('signup')}
                 onLogin={() => setAuthMode('login')}
               />
@@ -358,23 +364,23 @@ function App() {
 
         {/* GUEST MESSAGE */}
         {!user && (
-          <section className="mb-12 rounded-3xl border border-orange-100 bg-white p-8 text-center shadow-sm">
-            <div className="text-5xl">🔐</div>
+          <section className="card mb-16 rounded-[2rem] bg-[#ffb100] p-8 text-center">
+            <Doodle name="scooter" accent="#fff" className="mx-auto w-24" />
 
             <h2 className="mt-4 text-2xl font-black">
-              Your food journey starts here!
+              Your next meal is a sign-up away
             </h2>
 
-            <p className="mx-auto mt-3 max-w-xl text-stone-600">
-              Please sign up or log in to explore restaurants, view menus,
+            <p className="mx-auto mt-3 max-w-xl">
+              Sign up or log in to explore restaurants, view menus,
               use Genie AI and order your favourite dishes.
             </p>
 
             <button
               onClick={() => setAuthMode('signup')}
-              className="mt-6 rounded-xl bg-orange-600 px-7 py-4 font-bold text-white hover:bg-orange-700"
+              className="pop mt-6 rounded-full bg-white px-7 py-4 font-extrabold"
             >
-              Sign Up to Explore
+              Sign up to explore
             </button>
           </section>
         )}
@@ -382,7 +388,7 @@ function App() {
       </main>
 
       {/* FOOTER */}
-      <footer className="bg-white py-8 text-center text-sm text-stone-500">
+      <footer className="border-t-2 border-[#2b1b3d] bg-white py-8 text-center text-sm text-stone-600">
         © 2026 Twiggy. Made with ❤️ for food lovers.
       </footer>
 

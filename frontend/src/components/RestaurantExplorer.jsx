@@ -98,18 +98,8 @@ function RestaurantExplorer({
 
   return (
     <section id="restaurants" className="pb-16">
-      <div className="mb-7">
-        <h2 className="text-3xl font-bold">
-          Explore Restaurants
-        </h2>
-
-        <p className="mt-2 text-stone-500">
-          Discover restaurants from our live Twiggy catalogue.
-        </p>
-      </div>
-
       {/* FILTERS */}
-      <div className="mb-8 grid gap-4 rounded-2xl bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-8 grid gap-4 card rounded-2xl bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
 
         {/* CITY */}
         <div>
@@ -219,7 +209,7 @@ function RestaurantExplorer({
           {visibleRestaurants.map((restaurant) => (
             <article
               key={restaurant.id}
-              className="overflow-hidden rounded-2xl bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg"
+              className="card flex flex-col overflow-hidden rounded-2xl bg-white"
             >
               <img
                 src={restaurant.image_url || '/vite.svg'}
@@ -229,10 +219,10 @@ function RestaurantExplorer({
                   event.currentTarget.onerror = null
                   event.currentTarget.src = '/vite.svg'
                 }}
-                className="h-36 w-full object-cover"
+                className="h-36 w-full border-b-2 border-[#2b1b3d] object-cover"
               />
 
-              <div className="p-5">
+              <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-xl font-bold">
                   {restaurant.name}
                 </h3>
@@ -259,7 +249,7 @@ function RestaurantExplorer({
                   </span>
                 </div>
 
-                <p className="mt-3 text-xs text-stone-500">
+                <p className="mb-5 mt-3 text-xs text-stone-500">
                   {restaurant.address}
                 </p>
 
@@ -271,7 +261,7 @@ function RestaurantExplorer({
                       })
                     )
                   }
-                  className="mt-5 w-full rounded-xl bg-orange-600 py-3 font-bold text-white hover:bg-orange-700"
+                  className="pop mt-auto w-full rounded-full bg-orange-600 py-3 font-bold text-white hover:bg-orange-700"
                 >
                   View Menu
                 </button>

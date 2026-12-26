@@ -1,125 +1,108 @@
+import { useState } from 'react'
+import Doodle from '../components/Doodle'
+
+// `category` must match the cuisine filter on the restaurants page.
+const cravings = [
+  { category: 'Biryani', doodle: 'biryani', line: 'A handi of biryani is calling.' },
+  { category: 'South Indian', doodle: 'dosa', line: 'Crisp dosa, extra chutney.' },
+  { category: 'North Indian', doodle: 'samosa', line: 'Something hearty from the north.' },
+  { category: 'Chinese', doodle: 'noodles', line: 'Slurpy noodles kind of day.' },
+  { category: 'Pizza', doodle: 'pizza', line: 'Cheesy slices all round.' },
+  { category: 'Healthy', doodle: 'salad', line: 'Keep it light and green.' },
+  { category: 'Desserts', doodle: 'jalebi', line: 'Skip ahead to something sweet.' },
+]
+
+const steps = [
+  { doodle: 'chilli', title: 'Pick a craving', text: 'Browse by city, cuisine, diet and price, or just ask Genie AI.' },
+  { doodle: 'chai', title: 'Fill your cart', text: 'Add dishes from a restaurant menu and choose your address.' },
+  { doodle: 'scooter', title: 'Check, then order', text: 'Preview the full bill before you place the order.' },
+]
 
 function Home({ user, onExplore, onSignup, onLogin }) {
+  const [pick, setPick] = useState(null)
+
+  function surpriseMe() {
+    const others = cravings.filter((item) => item !== pick)
+    setPick(others[Math.floor(Math.random() * others.length)])
+  }
+
+  function choose(category) {
+    if (user) onExplore(category)
+    else onSignup()
+  }
+
   return (
-    <div className="py-12 md:py-20">
-      <section className="grid items-center gap-12 md:grid-cols-2">
-        <div>
-          <span className="rounded-full bg-orange-100 px-4 py-2 text-sm font-bold text-orange-700">
-            YOUR FOOD, YOUR WAY
-          </span>
+    <div className="py-10 md:py-16">
+      <section className="relative text-center">
+        <Doodle name="chai" className="float absolute left-0 top-2 hidden w-28 -rotate-12 md:block lg:left-10" />
+        <Doodle name="pizza" accent="#ff8a70" className="float absolute right-0 top-0 hidden w-28 rotate-12 md:block lg:right-10" />
+        <Doodle name="icecream" accent="#9fdcbc" className="float absolute bottom-0 left-24 hidden w-20 rotate-6 lg:block" />
+        <Doodle name="chilli" accent="#ff6b52" className="float absolute bottom-2 right-24 hidden w-20 -rotate-6 lg:block" />
 
-          <h1 className="mt-7 text-5xl font-black leading-tight md:text-6xl">
-            Delicious food.
-            <span className="block text-orange-600">
-              Delivered with love.
-            </span>
-          </h1>
+        <h1 className="mx-auto max-w-2xl text-5xl font-extrabold leading-[1.05] md:text-7xl">
+          Hungry? Let’s sort that out.
+        </h1>
+        <p className="mx-auto mt-5 max-w-xl text-lg text-stone-700">
+          Find restaurants near you, build your plate, and let Genie AI help when you can’t decide.
+        </p>
 
-          <p className="mt-6 max-w-lg text-lg leading-8 text-stone-600">
-            Discover amazing restaurants, explore delicious dishes and let
-            Genie AI help you find exactly what you are craving.
-          </p>
-
+        <div className="mt-8 flex flex-wrap justify-center gap-4">
           {user ? (
-            <button
-              onClick={onExplore}
-              className="mt-8 rounded-xl bg-orange-600 px-7 py-4 font-bold text-white shadow-lg shadow-orange-200 hover:bg-orange-700"
-            >
-              Explore Restaurants →
+            <button onClick={() => onExplore('All')} className="pop rounded-full bg-orange-600 px-8 py-4 font-extrabold text-white">
+              Explore restaurants
             </button>
           ) : (
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button
-                onClick={onSignup}
-                className="rounded-xl bg-orange-600 px-7 py-4 font-bold text-white hover:bg-orange-700"
-              >
-                Get Started →
+            <>
+              <button onClick={onSignup} className="pop rounded-full bg-orange-600 px-8 py-4 font-extrabold text-white">
+                Sign up
               </button>
-
-              <button
-                onClick={onLogin}
-                className="rounded-xl border border-orange-300 bg-white px-7 py-4 font-bold text-orange-700 hover:bg-orange-50"
-              >
-                Login
+              <button onClick={onLogin} className="pop rounded-full bg-white px-8 py-4 font-extrabold">
+                Log in
               </button>
-            </div>
-          )}
-
-          {!user && (
-            <p className="mt-4 text-sm text-stone-500">
-              Sign up or log in to explore restaurants and order food.
-            </p>
+            </>
           )}
         </div>
+      </section>
 
-        <div className="grid grid-cols-2 gap-3">
-          {[
-            ['biryani', 'Biryani'],
-            ['dosa', 'Masala Dosa'],
-            ['thali', 'Indian Thali'],
-            ['paneer', 'Paneer Tikka'],
-          ].map(([image, label]) => (
-            <figure key={image} className="overflow-hidden rounded-2xl bg-white shadow-sm">
-              <img
-                src={`/images/dishes/${image}.svg`}
-                alt={label}
-                loading="lazy"
-                className="h-36 w-full object-cover md:h-44"
-              />
-              <figcaption className="px-3 py-2 text-center text-sm font-bold">
-                {label}
-              </figcaption>
-            </figure>
+      <section className="card mt-16 rounded-[2rem] bg-white p-6 md:p-10">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-3xl font-extrabold">What are you craving?</h2>
+          <button onClick={surpriseMe} className="pop rounded-full bg-[#ffb100] px-6 py-3 font-extrabold">
+            Surprise me
+          </button>
+        </div>
+        <p aria-live="polite" className="mt-3 min-h-6 font-bold text-orange-700">
+          {pick ? `${pick.line} Tap ${pick.category} to go.` : ''}
+        </p>
+
+        <div className="mt-4 flex flex-wrap justify-center gap-4">
+          {cravings.map((item) => (
+            <button
+              key={item.category}
+              onClick={() => choose(item.category)}
+              className={`craving w-32 rounded-3xl border-2 p-3 ${
+                pick === item ? 'picked border-[#2b1b3d] bg-[#fff0b8]' : 'border-transparent'
+              }`}
+            >
+              <Doodle name={item.doodle} className="mx-auto w-20" />
+              <span className="mt-2 block text-sm font-extrabold">{item.category}</span>
+            </button>
           ))}
         </div>
+        {!user && <p className="mt-5 text-center text-sm text-stone-600">Sign up or log in to see restaurants and order.</p>}
       </section>
 
       <section className="mt-16">
-        <h2 className="text-2xl font-black">Indian favourites</h2>
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
-          {[
-            ['biryani', 'Biryani'],
-            ['dosa', 'Masala Dosa'],
-            ['thali', 'Indian Thali'],
-            ['paneer', 'Paneer Tikka'],
-            ['chole', 'Chole'],
-            ['gulab-jamun', 'Gulab Jamun'],
-          ].map(([image, label]) => (
-            <img
-              key={image}
-              src={`/images/dishes/${image}.svg`}
-              alt={`${label} dish`}
-              loading="lazy"
-              className="h-52 w-full rounded-2xl object-cover shadow-sm"
-            />
+        <h2 className="text-center text-3xl font-extrabold">From craving to doorstep</h2>
+        <ol className="mt-8 grid gap-8 md:grid-cols-3">
+          {steps.map((step, index) => (
+            <li key={step.title} className="text-center">
+              <Doodle name={step.doodle} accent={['#ff6b52', '#ffb100', '#9fdcbc'][index]} className="mx-auto w-28" />
+              <h3 className="mt-3 text-xl font-extrabold">{index + 1}. {step.title}</h3>
+              <p className="mx-auto mt-2 max-w-xs text-stone-700">{step.text}</p>
+            </li>
           ))}
-        </div>
-      </section>
-
-      <section className="mt-16 grid gap-6 md:grid-cols-3">
-        <div className="rounded-2xl bg-white p-7 shadow-sm">
-          <div className="text-4xl">🍽️</div>
-          <h2 className="mt-4 text-xl font-bold">Explore Restaurants</h2>
-          <p className="mt-2 text-stone-600">
-            Discover restaurants, cuisines and delicious dishes.
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-white p-7 shadow-sm">
-          <div className="text-4xl">🧞</div>
-          <h2 className="mt-4 text-xl font-bold">Genie AI</h2>
-          <p className="mt-2 text-stone-600">
-            Get personalized food recommendations with AI.
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-white p-7 shadow-sm">
-          <div className="text-4xl">🛵</div>
-          <h2 className="mt-4 text-xl font-bold">Easy Ordering</h2>
-          <p className="mt-2 text-stone-600">
-            Manage your cart and place your food orders conveniently.
-          </p>
-        </div>
+        </ol>
       </section>
     </div>
   )

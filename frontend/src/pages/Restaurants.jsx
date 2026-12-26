@@ -22,16 +22,12 @@ function Restaurants({
 }) {
   return (
     <div className="py-10">
-      <section className="rounded-3xl bg-white p-6 shadow-sm">
-        <span className="text-sm font-bold uppercase tracking-wider text-orange-600">
-          Discover delicious food
-        </span>
-
+      <section className="card rounded-3xl bg-[#ffb100] p-6">
         <h1 className="mt-2 text-3xl font-black md:text-4xl">
           Explore Restaurants
         </h1>
 
-        <p className="mt-3 text-stone-600">
+        <p className="mt-3 ">
           Find your favourite restaurants and dishes in one place.
         </p>
 
@@ -40,7 +36,7 @@ function Restaurants({
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search restaurants or cuisines..."
-          className="mt-6 w-full rounded-xl border border-stone-200 bg-stone-50 px-5 py-4 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+          className="mt-6 w-full rounded-full border-2 border-[#2b1b3d] bg-white px-5 py-4 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
         />
       </section>
 
@@ -52,10 +48,10 @@ function Restaurants({
             <button
               key={category}
               onClick={() => setSelectedCategory(category)}
-              className={`rounded-full px-5 py-3 font-semibold transition ${
+              className={`pop rounded-full px-5 py-3 font-bold ${
                 selectedCategory === category
                   ? 'bg-orange-600 text-white'
-                  : 'bg-white text-stone-700 hover:bg-orange-100'
+                  : 'bg-white hover:bg-orange-100'
               }`}
             >
               {category}

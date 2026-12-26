@@ -1,5 +1,6 @@
 
 import { useRef, useState } from 'react'
+import Doodle from '../components/Doodle'
 
 function Genie({
   messages,
@@ -104,20 +105,20 @@ function Genie({
 
   return (
     <div className="mx-auto max-w-4xl py-10">
-      <section className="overflow-hidden rounded-3xl bg-white shadow-lg">
+      <section className="card overflow-hidden rounded-3xl bg-white">
 
-        <div className="bg-stone-900 px-6 py-10 text-center text-white">
-          <div className="text-6xl">🧞</div>
+        <div className="border-b-2 border-[#2b1b3d] bg-[#ffb100] px-6 py-8 text-center">
+          <Doodle name="noodles" accent="#fff" className="mx-auto w-24" />
 
           <h1 className="mt-4 text-3xl font-black">
             Meet Genie AI
           </h1>
 
-          <p className="mt-3 text-stone-300">
+          <p className="mt-3 font-bold">
             Your personal food ordering assistant
           </p>
 
-          <p className="mt-2 text-sm text-stone-400">
+          <p className="mt-2 text-sm">
             Tell me your cravings, food preferences or budget!
           </p>
         </div>

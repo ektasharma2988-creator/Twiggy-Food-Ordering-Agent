@@ -73,7 +73,7 @@ function AuthModal({ mode, onClose, onSuccess }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"
+        className="w-full max-w-md card max-h-[92vh] overflow-y-auto rounded-3xl bg-white p-7"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="mb-6 flex items-center justify-between">

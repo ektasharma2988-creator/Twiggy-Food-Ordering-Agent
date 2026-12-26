@@ -28,7 +28,7 @@ function Account({ user, onLogout }) {
 
   return (
     <div className="mx-auto max-w-3xl py-10">
-      <section className="rounded-3xl bg-white p-8 shadow-sm md:p-10">
+      <section className="card rounded-3xl bg-white p-8 md:p-10">
         <div className="text-center">
           <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-orange-100 text-5xl">
             👤

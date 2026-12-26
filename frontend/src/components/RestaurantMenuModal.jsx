@@ -134,7 +134,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto card rounded-3xl bg-white p-6"
         onClick={(event) => event.stopPropagation()}
       >
         {/* RESTAURANT HEADER */}

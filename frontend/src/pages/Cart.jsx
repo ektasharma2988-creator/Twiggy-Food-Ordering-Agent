@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
+import Doodle from '../components/Doodle'
 
 const emptyAddress = {
   label: 'Home',
@@ -222,14 +223,14 @@ export default function Cart() {
       {message && <p className="mt-5 rounded-xl bg-green-50 p-4 text-green-700">{message}</p>}
 
       {!loading && cart.items.length === 0 && (
-        <div className="mt-6 rounded-2xl bg-white p-10 text-center text-stone-500">Your cart is empty.</div>
+        <div className="mt-6 rounded-2xl bg-white p-10 text-center text-stone-600"><Doodle name="biryani" className="mx-auto mb-3 w-24" />Your cart is empty. Add a dish from any restaurant menu.</div>
       )}
 
       {!loading && cart.items.length > 0 && (
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
           <div className="space-y-4">
             {cart.items.map((item) => (
-              <article key={item.dish_id} className="flex gap-4 rounded-2xl bg-white p-4 shadow-sm">
+              <article key={item.dish_id} className="card flex gap-4 rounded-2xl bg-white p-4">
                 {item.image_url && <img src={item.image_url} alt="" className="h-24 w-24 rounded-xl object-cover" />}
                 <div className="flex-1">
                   <h2 className="font-bold">{item.name}</h2>
@@ -247,7 +248,7 @@ export default function Cart() {
             ))}
           </div>
 
-          <aside className="h-fit rounded-2xl bg-white p-5 shadow-sm">
+          <aside className="card h-fit rounded-2xl bg-white p-5">
             <h2 className="text-xl font-black">Checkout</h2>
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><span>Items</span><b>{cart.count}</b></div>
