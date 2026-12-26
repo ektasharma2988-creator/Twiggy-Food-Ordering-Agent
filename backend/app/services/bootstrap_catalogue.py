@@ -3,17 +3,14 @@
 Runs once: only when the database still holds nothing but the starter seed.
 Databases with any other content are left untouched.
 """
-import csv
 import json
 from pathlib import Path
 
 from backend.app.core.database import SessionLocal
 from backend.app.models.entities import Cart, Dish, Order, Restaurant
 from backend.app.services import generate_catalogue as generator
-from backend.app.services.apply_curated_menus import DISH_FIELDS, parse_value
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
-MENU_CSV = PROJECT_ROOT / "twiggy_menu_dry_run_v3.csv"
 MANIFEST = (
     PROJECT_ROOT / "frontend" / "public" / "images" / "restaurants" / "manifest.json"
 )
@@ -45,17 +42,6 @@ def bootstrap_catalogue():
             restaurant = by_position[entry["id"]]
             restaurant.name = entry["name"]
             restaurant.image_url = entry["image_url"]
-
-        dishes = db.query(Dish).order_by(Dish.id).all()
-        dish_by_position = dict(enumerate(dishes, start=1))
-        with MENU_CSV.open(newline="", encoding="utf-8-sig") as handle:
-            for row in csv.DictReader(handle):
-                dish = dish_by_position[int(row["dish_id"])]
-                for field in DISH_FIELDS:
-                    value = row[f"proposed_{field}"]
-                    if field == "image_url" and not value:
-                        continue
-                    setattr(dish, field, parse_value(field, value))
 
         db.commit()
         print("Full catalogue ready: 120 restaurants, 3000 dishes.")

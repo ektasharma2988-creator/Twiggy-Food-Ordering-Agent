@@ -1,0 +1,493 @@
+# Regional menus: name|diet|category|base price|allergens|main ingredients
+# diet: v veg, j veg and Jain (no onion, garlic or root vegetables), n non-veg, e egg
+# category: M main, S snack, R rice, B bread, T tiffin, D dessert, V drink, H healthy
+#   extras (city-style dishes that are not traditional): C Chinese, P pizza, N North Indian, U South Indian
+# allergens: d dairy, g gluten, p peanuts, n tree nuts, s sesame, f fish, c shellfish, e eggs, y soy, m mustard
+[Hyderabad|Telangana|Hyderabadi & Telangana|S]
+Bagara Baingan|v|M|190|psm|brinjal, peanut, sesame, tamarind
+Hyderabadi Veg Dum Biryani|v|R|240|d|basmati rice, vegetables, curd, saffron
+Hyderabadi Chicken Dum Biryani|n|R|300|d|basmati rice, chicken, curd, saffron
+Hyderabadi Mutton Biryani|n|R|380|d|basmati rice, mutton, curd, fried onion
+Mirchi ka Salan|v|M|160|psm|green chilli, peanut, sesame, tamarind
+Khatti Dal|v|M|140||toor dal, tamarind, curry leaves
+Sarva Pindi|v|S|130|ps|rice flour, chana dal, peanut, sesame
+Sakinalu|j|S|100|s|rice flour, sesame, carom seeds
+Pesarattu Upma|v|T|120|g|green gram, semolina, ginger
+Pachi Pulusu|v|H|90||tamarind, onion, green chilli
+Jonna Roti|j|B|60||jowar flour, water, salt
+Gutti Vankaya Kura|v|M|180|ps|baby brinjal, peanut, sesame, spices
+Dondakaya Fry|v|M|150||ivy gourd, curry leaves, chilli
+Gongura Pappu|v|M|160||sorrel leaves, toor dal, garlic
+Gongura Mamsam|n|M|360||mutton, sorrel leaves, chilli
+Natu Kodi Pulusu|n|M|320||country chicken, tamarind, spices
+Hyderabadi Haleem|n|M|320|dgn|mutton, broken wheat, lentils, ghee
+Chicken 65|n|S|260|d|chicken, curd, curry leaves
+Pathar ka Gosht|n|S|390|d|mutton, papaya paste, spices
+Lukhmi|n|S|180|g|flour pastry, minced mutton, spices
+Telangana Mutton Curry|n|M|350||mutton, coconut, spices
+Kodi Vepudu|n|S|280||chicken, black pepper, curry leaves
+Bagara Rice|v|R|140|d|rice, whole spices, mint
+Tomato Pappu|v|H|130||toor dal, tomato, cumin
+Ragi Sankati|j|H|110||finger millet, rice, salt
+Sajja Buttermilk|j|V|80|d|pearl millet, buttermilk, curry leaves
+Irani Chai|j|V|50|d|tea, milk, sugar
+Double ka Meetha|j|D|140|dgn|bread, milk, saffron, cashew
+Qubani ka Meetha|j|D|160|dn|apricot, sugar, cream, almond
+Sheer Khurma|j|D|150|dgn|vermicelli, milk, dates, nuts
+Gil-e-Firdaus|j|D|140|dn|bottle gourd, milk, rice, almond
+Poornam Boorelu|j|D|120|d|chana dal, jaggery, rice batter
+Gongura Paneer Pizza|v|P|280|dg|pizza base, sorrel leaves, paneer
+Chicken 65 Pizza|n|P|330|dg|pizza base, chicken 65, cheese
+Guntur Chilli Noodles|v|C|190|gy|noodles, Guntur chilli, vegetables
+Hyderabadi Chilli Chicken|n|C|270|gy|chicken, green chilli, soy sauce
+Irani Cafe Paneer Kulcha|v|N|170|dg|kulcha, paneer, spices
+Nizami Murgh Korma|n|N|320|dn|chicken, curd, cashew, spices
+[Bengaluru|Karnataka|Karnataka|S]
+Bisi Bele Bath|v|R|160|dp|rice, toor dal, tamarind, ghee
+Mysore Masala Dosa|v|T|130|d|dosa batter, red chutney, potato
+Benne Dosa|v|T|120|d|dosa batter, butter, coconut chutney
+Neer Dosa|j|T|110||rice, coconut, salt
+Thatte Idli|j|T|90||rice, urad dal, salt
+Rava Idli|j|T|100|dgn|semolina, curd, cashew
+Khara Bath|v|T|90|dg|semolina, vegetables, ghee
+Akki Roti|v|B|110||rice flour, onion, dill
+Ragi Mudde Soppu Saaru|v|H|160||finger millet, greens, garlic
+Kosambari|j|H|90|m|moong dal, cucumber, coconut
+Menthya Soppu Saaru|v|M|140||fenugreek leaves, toor dal, spices
+Udupi Sambar|v|M|130|m|toor dal, ash gourd, coconut
+Ennegayi|v|M|190|ps|brinjal, peanut, sesame, jaggery
+Vangi Bath|v|R|150|p|rice, brinjal, spice powder
+Chitranna|j|R|110|pm|rice, lemon, peanut, curry leaves
+Donne Veg Biryani|v|R|220|d|seeraga rice, vegetables, mint
+Donne Chicken Biryani|n|R|290|d|seeraga rice, chicken, mint
+Mangalorean Chicken Ghee Roast|n|M|340|d|chicken, ghee, byadgi chilli
+Kori Rotti|n|M|300||chicken curry, rice wafers, coconut
+Mangalore Fish Curry|n|M|360|f|seer fish, coconut, tamarind
+Mysore Mutton Curry|n|M|370||mutton, coconut, spices
+Nati Koli Saaru|n|M|320||country chicken, pepper, coriander
+Koli Sukka|n|S|300||chicken, grated coconut, spices
+Maddur Vada|v|S|80|gp|rice flour, semolina, onion
+Goli Baje|v|S|90|dg|flour, curd, green chilli
+Mangalore Buns|j|S|90|dg|flour, banana, curd
+Churumuri|v|S|70|p|puffed rice, peanut, onion
+Mysore Pak|j|D|130|d|gram flour, ghee, sugar
+Dharwad Pedha|j|D|140|d|milk solids, sugar
+Kesari Bath|j|D|90|dgn|semolina, ghee, pineapple, cashew
+Chiroti|j|D|110|dg|flour, ghee, powdered sugar
+Filter Coffee|j|V|60|d|coffee, chicory, milk
+Mysore Masala Pizza|v|P|260|dg|pizza base, red chutney, potato
+Coorg Pepper Chicken Pizza|n|P|330|dg|pizza base, pepper chicken, cheese
+Byadgi Chilli Hakka Noodles|v|C|180|gy|noodles, byadgi chilli, vegetables
+Coorg Pepper Chilli Chicken|n|C|270|gy|chicken, black pepper, soy sauce
+Bengaluru Ghee Paneer Roast Roti|v|N|210|dg|paneer, ghee, roti
+Gandhi Bazaar Butter Kulcha|v|N|140|dg|kulcha, butter, chole
+[Mumbai|Maharashtra|Mumbai & Konkani|NU]
+Pav Bhaji|v|M|170|dg|mashed vegetables, butter, pav
+Vada Pav|v|S|60|gm|potato vada, pav, garlic chutney
+Misal Pav|v|M|130|gp|sprouted matki, farsan, pav
+Batata Vada|v|S|80|m|potato, gram flour, spices
+Kothimbir Vadi|v|S|120|ps|coriander, gram flour, sesame
+Sabudana Khichdi|v|T|110|dp|sago, peanut, potato
+Kanda Poha|v|T|80|pm|flattened rice, onion, peanut
+Thalipeeth|v|B|120|g|multigrain flour, onion, coriander
+Bombay Masala Sandwich|v|S|110|dg|bread, potato, chutney
+Ragda Pattice|v|S|110||white peas, potato patties
+Sev Puri|v|S|100|g|puris, chutneys, sev
+Bhel Puri|v|S|90|gp|puffed rice, sev, tamarind
+Masale Bhat|v|R|150|pn|rice, ivy gourd, goda masala
+Bombay Veg Biryani|v|R|220|d|rice, vegetables, curd
+Bombay Chicken Biryani|n|R|300|d|rice, chicken, potato, curd
+Varan Bhaat|j|H|130|d|toor dal, rice, ghee
+Usal|v|H|120||sprouted beans, goda masala
+Solkadhi|v|V|70||kokum, coconut milk, garlic
+Piyush|j|V|90|dn|shrikhand, buttermilk, saffron
+Bharli Vangi|v|M|180|ps|brinjal, peanut, sesame, coconut
+Zunka Bhakri|v|M|140|m|gram flour, onion, jowar bread
+Bombil Fry|n|S|290|fg|Bombay duck, semolina, spices
+Surmai Fry|n|S|420|fg|king fish, semolina, kokum
+Prawn Koliwada|n|S|360|cg|prawn, gram flour, chilli
+Malvani Chicken Curry|n|M|320||chicken, coconut, malvani masala
+Kombdi Vade|n|M|340|g|chicken curry, multigrain puris
+Berry Pulao|n|R|320|n|rice, chicken, barberries
+Parsi Chicken Dhansak|n|M|330||chicken, lentils, vegetables
+Anda Bhurji Pav|e|M|130|edg|egg, onion, pav
+Keema Pav|n|M|240|dg|minced mutton, butter, pav
+Modak|j|D|120|d|rice flour, coconut, jaggery
+Puran Poli|j|D|110|dg|wheat flour, chana dal, jaggery
+Shrikhand|j|D|130|dn|hung curd, sugar, cardamom
+Aamras|j|D|140||mango pulp, sugar
+Pav Bhaji Pizza|v|P|270|dg|pizza base, bhaji, cheese
+Koliwada Prawn Pizza|n|P|380|cdg|pizza base, prawn, cheese
+Schezwan Vada Pav Noodles|v|C|180|gy|noodles, schezwan sauce, vegetables
+Bombay Chinese Chicken Lollipop|n|C|290|egy|chicken wings, schezwan sauce
+Chowpatty Paneer Tawa Masala|v|N|240|d|paneer, tawa masala, butter
+Matunga Ghee Podi Idli|j|U|110|d|idli, lentil powder, ghee
+[Delhi NCR|Delhi|Delhi|N]
+Chole Bhature|v|M|160|dg|chickpeas, fried bread, spices
+Aloo Tikki Chaat|v|S|90|d|potato patties, curd, chutneys
+Dahi Bhalla|v|S|100|d|lentil dumplings, curd, chutneys
+Papdi Chaat|v|S|100|dg|crisps, curd, chickpeas
+Gol Gappe|v|S|70|g|puris, spiced water, potato
+Ram Ladoo|v|S|80||moong dal fritters, radish
+Rajma Chawal|v|M|170|d|kidney beans, rice, ghee
+Kadhi Chawal|v|M|150|d|curd, gram flour, rice
+Dal Makhani|v|M|220|d|black lentils, butter, cream
+Shahi Paneer|v|M|260|dn|paneer, cashew, cream
+Kadai Paneer|v|M|250|d|paneer, capsicum, spices
+Paneer Tikka|v|S|240|d|paneer, curd, spices
+Dahi ke Kebab|v|S|220|dg|hung curd, breadcrumbs
+Chandni Chowk Paratha|v|B|120|dg|wheat flour, potato, ghee
+Butter Naan|v|B|60|dg|flour, butter
+Chur Chur Naan|v|B|130|dg|flour, paneer, butter
+Butter Chicken|n|M|340|dn|chicken, tomato, butter, cream
+Tandoori Chicken|n|S|320|d|chicken, curd, spices
+Mutton Nihari|n|M|380|g|mutton, flour, slow-cooked spices
+Seekh Kebab|n|S|300||minced mutton, spices
+Chicken Changezi|n|M|340|d|chicken, milk, tomato
+Old Delhi Mutton Korma|n|M|390|d|mutton, curd, spices
+Keema Kaleji|n|M|320|d|minced mutton, liver, spices
+Delhi Chicken Biryani|n|R|290|d|rice, chicken, curd
+Delhi Veg Biryani|v|R|220|d|rice, vegetables, curd
+Matar Pulao|j|R|160|d|rice, green peas, ghee
+Sprouts Chaat|v|H|110||sprouts, cucumber, lemon
+Kachumber Salad|v|H|80||cucumber, onion, tomato
+Lassi|j|V|90|d|curd, sugar, cardamom
+Jal Jeera|j|V|60||cumin, mint, lemon
+Jalebi Rabri|j|D|130|dg|flour, sugar syrup, rabri
+Daulat ki Chaat|j|D|140|dn|milk foam, saffron, pistachio
+Gajar Halwa|v|D|130|dn|carrot, milk, ghee
+Kulfi Falooda|j|D|140|dgn|kulfi, vermicelli, rose syrup
+Butter Chicken Pizza|n|P|340|dg|pizza base, butter chicken, cheese
+Paneer Makhani Pizza|v|P|290|dg|pizza base, paneer, makhani sauce
+Chilli Paneer Momos|v|C|170|dgy|flour wrappers, paneer, chilli sauce
+Tandoori Chicken Momos|n|C|200|dgy|flour wrappers, chicken, spices
+Karol Bagh Mini Idli|j|U|100||idli, sambar
+Delhi Paneer Tikka Dosa|v|U|180|d|dosa batter, paneer tikka
+[Chennai|Tamil Nadu|Tamil|S]
+Ghee Pongal|j|T|100|dn|rice, moong dal, ghee, cashew
+Idli Sambar|v|T|80||idli, lentils, vegetables
+Medu Vada|v|T|80||urad dal, onion, pepper
+Kanchipuram Idli|j|T|110|dn|rice, urad dal, pepper, ghee
+Ven Upma|v|T|90|g|semolina, onion, ginger
+Idiyappam with Coconut Milk|j|T|110||rice noodles, coconut milk
+Kuzhi Paniyaram|v|S|100||idli batter, onion, curry leaves
+Masala Vada|v|S|80||chana dal, fennel, onion
+Sundal|j|H|80||chickpeas, coconut, curry leaves
+Keerai Masiyal|v|H|110||spinach, garlic, cumin
+Vazhaipoo Poriyal|v|H|130|m|banana flower, coconut
+Vatha Kuzhambu|v|M|150|sm|tamarind, sundried berries, sesame oil
+Avial|v|M|170|d|mixed vegetables, coconut, curd
+Kara Kuzhambu|v|M|150|s|tamarind, garlic, shallots
+Tomato Rasam|v|H|80||tomato, pepper, tamarind
+Sambar Sadam|v|R|140|d|rice, lentils, vegetables
+Puliyodarai|j|R|120|ps|rice, tamarind, peanut
+Curd Rice|j|R|100|dm|rice, curd, mustard seeds
+Ambur Veg Biryani|v|R|220|d|seeraga rice, vegetables, mint
+Ambur Chicken Biryani|n|R|300|d|seeraga rice, chicken, mint
+Dindigul Mutton Biryani|n|R|380|d|seeraga rice, mutton, pepper
+Kothu Parotta|n|M|220|eg|parotta, egg, chicken gravy
+Chettinad Chicken Curry|n|M|320||chicken, pepper, roasted spices
+Chettinad Mutton Chukka|n|S|390||mutton, pepper, shallots
+Meen Kuzhambu|n|M|340|f|fish, tamarind, shallots
+Nethili Fry|n|S|280|f|anchovies, chilli, rice flour
+Eral Thokku|n|M|380|c|prawn, tomato, shallots
+Muttai Kalaki|e|S|90|e|egg, pepper, gravy
+Sakkarai Pongal|j|D|110|dn|rice, jaggery, ghee, cashew
+Paal Payasam|j|D|120|dn|milk, rice, sugar
+Tirunelveli Halwa|j|D|140|dg|wheat, ghee, sugar
+Jigarthanda|j|V|110|dn|milk, almond gum, sarsaparilla syrup
+Filter Kaapi|j|V|60|d|coffee, chicory, milk
+Milagai Podi Pizza|v|P|260|dgs|pizza base, podi, cheese
+Chettinad Chicken Pizza|n|P|330|dg|pizza base, chettinad chicken, cheese
+Madras Chilli Idli|v|C|140|y|idli, chilli sauce, capsicum
+Chennai Chicken Noodles|n|C|220|egy|noodles, chicken, egg
+Sowcarpet Paneer Paratha|v|N|160|dg|wheat flour, paneer
+Mylapore Kurma with Chapati|v|N|170|g|vegetable kurma, chapati
+[Pune|Maharashtra|Puneri & Maharashtrian|NU]
+Puneri Misal|v|M|130|gp|sprouted matki, farsan, pav
+Kanda Bhaji|v|S|90||onion, gram flour
+Alu Vadi|v|S|120|s|colocasia leaves, gram flour, sesame
+Sabudana Vada|v|S|100|p|sago, peanut, potato
+Mini Bakarwadi|v|S|90|gs|flour, coconut, sesame, spices
+Dadpe Pohe|v|T|80|pm|flattened rice, coconut, onion
+Sheera Upma Plate|v|T|110|dg|semolina, ghee, vegetables
+Thalipeeth with Loni|v|B|130|dg|multigrain flour, white butter
+Jowar Bhakri Thecha|v|B|100|p|jowar, green chilli, peanut
+Pithla Bhakri|v|M|150|m|gram flour, garlic, jowar bread
+Puneri Amti|j|M|120||toor dal, kokum, goda masala
+Matki Usal|v|H|120||moth beans, goda masala
+Koshimbir|j|H|80|p|cucumber, curd-free dressing, peanut
+Taak|j|V|50|d|buttermilk, cumin
+Kokum Sharbat|j|V|60||kokum, sugar, cumin
+Masala Doodh|j|V|80|dn|milk, saffron, almond
+Bharleli Dhobli Mirchi|v|M|170|ps|capsicum, peanut, sesame
+Kolhapuri Vegetable Rassa|v|M|190|s|vegetables, coconut, chilli
+Masale Bhaat|v|R|150|pn|rice, vegetables, goda masala
+Pune Veg Dum Biryani|v|R|220|d|rice, vegetables, curd
+Pune Chicken Dum Biryani|n|R|290|d|rice, chicken, curd
+SP Style Mutton Biryani|n|R|370|d|rice, mutton, spices
+Kolhapuri Tambda Rassa|n|M|340||mutton, red chilli, coconut
+Pandhra Rassa|n|M|340|n|mutton stock, coconut milk, cashew
+Gavran Chicken Curry|n|M|320||country chicken, coconut, spices
+Mutton Sukka|n|S|390||mutton, dry coconut, spices
+Chicken Handi|n|M|340|d|chicken, curd, spices
+Anda Curry|e|M|180|e|egg, onion, coconut
+Mawa Cake|e|D|90|deg|mawa, flour, egg
+Ukadiche Modak|j|D|130|d|rice flour, coconut, jaggery
+Amba Barfi|j|D|130|d|mango, milk solids
+Kharvas|j|D|120|d|milk, jaggery, cardamom
+Basundi|j|D|120|dn|reduced milk, nuts
+Thecha Paneer Pizza|v|P|280|dgp|pizza base, thecha, paneer
+Kolhapuri Chicken Pizza|n|P|330|dg|pizza base, spicy chicken, cheese
+Kolhapuri Schezwan Noodles|v|C|180|gy|noodles, kolhapuri chilli, vegetables
+Puneri Chilli Chicken|n|C|260|gy|chicken, chilli, soy sauce
+Camp Paneer Butter Masala|v|N|240|dn|paneer, tomato, butter
+Deccan Gymkhana Idli Chutney|j|U|90|p|idli, peanut chutney
+[Kolkata|West Bengal|Bengali|NU]
+Luchi Alur Dom|v|M|130|g|fried bread, potato curry
+Radhaballavi|v|B|110|g|flour, urad dal filling
+Kathi Paneer Roll|v|S|150|dg|paratha, paneer, onion
+Chicken Kathi Roll|n|S|180|g|paratha, chicken, onion
+Egg Roll|e|S|100|eg|paratha, egg, onion
+Puchka|v|S|60|g|puris, tamarind water, potato
+Jhalmuri|v|S|60|pm|puffed rice, mustard oil, peanut
+Vegetable Chop|v|S|90|gp|beetroot, potato, peanut
+Beguni|v|S|80|g|brinjal, gram flour, flour
+Shukto|v|H|160|dm|bitter gourd, vegetables, milk
+Cholar Dal|j|M|130|d|chana dal, coconut, ghee
+Dhokar Dalna|v|M|180|m|lentil cakes, gravy
+Aloo Posto|v|M|170|m|potato, poppy seed
+Chhanar Dalna|v|M|220|d|chenna, potato, spices
+Labra|v|H|140|m|mixed vegetables, five spice
+Tomato Khejur Chutney|j|H|70|m|tomato, dates, jaggery
+Basanti Pulao|j|R|160|dn|rice, saffron, cashew, ghee
+Bhog Khichuri|j|R|130|d|rice, moong dal, ghee
+Kolkata Veg Biryani|v|R|220|d|rice, potato, vegetables
+Kolkata Chicken Biryani|n|R|300|d|rice, chicken, potato
+Kolkata Mutton Biryani|n|R|380|d|rice, mutton, potato
+Shorshe Ilish|n|M|480|fm|hilsa, mustard
+Chingri Malai Curry|n|M|420|c|prawn, coconut milk
+Doi Maach|n|M|320|dfm|rohu, curd
+Macher Jhol|n|M|280|fm|rohu, potato, spices
+Kosha Mangsho|n|M|390|m|mutton, mustard oil, onion
+Fish Fry|n|S|240|efg|bhetki, breadcrumbs, egg
+Mochar Chop|v|S|100|gp|banana flower, potato, peanut
+Mishti Doi|j|D|90|d|milk, curd, jaggery
+Rosogolla|j|D|80|d|chenna, sugar syrup
+Sandesh|j|D|100|dn|chenna, sugar, pistachio
+Patishapta|j|D|110|dg|crepe, coconut, jaggery
+Nolen Gur Payesh|j|D|130|d|milk, rice, date jaggery
+Aam Pora Shorbot|j|V|70||roasted mango, sugar
+Kasundi Paneer Pizza|v|P|280|dgm|pizza base, paneer, kasundi
+Kosha Chicken Pizza|n|P|330|dg|pizza base, kosha chicken, cheese
+Tangra Veg Chow Mein|v|C|170|gy|noodles, vegetables, soy sauce
+Tangra Chilli Chicken|n|C|270|egy|chicken, soy sauce, capsicum
+Park Street Paneer Reshmi Kebab|v|N|250|dn|paneer, cream, cashew
+Lake Market Masala Dosa|v|U|110||dosa batter, potato
+[Ahmedabad|Gujarat|Gujarati|NU]
+Khaman Dhokla|v|S|90|m|gram flour, mustard seeds
+Khandvi|j|S|110|dm|gram flour, buttermilk, coconut
+Patra|v|S|100|sm|colocasia leaves, gram flour, sesame
+Fafda with Sambharo|v|S|100|m|gram flour, raw papaya
+Methi Thepla|v|B|90|dg|wheat flour, fenugreek, curd
+Dal Dhokli|v|M|160|gp|toor dal, wheat strips, peanut
+Undhiyu|v|M|240|s|winter vegetables, muthia, coconut
+Sev Tameta nu Shaak|v|M|150||tomato, sev
+Ringan no Olo|v|M|170||roasted brinjal, garlic
+Lasaniya Bataka|v|M|150||baby potato, garlic
+Gujarati Kadhi|j|M|110|d|curd, gram flour, jaggery
+Gujarati Dal|j|M|120|p|toor dal, jaggery, peanut
+Bajra no Rotlo|j|B|60||pearl millet, salt
+Phulka Rotli|j|B|40|g|wheat flour
+Vaghareli Khichdi|v|R|140|d|rice, moong dal, vegetables
+Gujarati Veg Pulao|v|R|170|d|rice, vegetables, ghee
+Surti Veg Biryani|v|R|220|dn|rice, vegetables, cashew
+Bhatiyar Gali Chicken Biryani|n|R|290|d|rice, chicken, curd
+Ahmedabadi Mutton Samosa|n|S|180|g|pastry, minced mutton
+Bhatiyara Chicken Curry|n|M|300|d|chicken, curd, spices
+Mutton Nalli Gravy|n|M|390||mutton shank, spices
+Surti Egg Ghotala|e|M|160|de|egg, butter, spices
+Handvo|v|S|120|ds|rice, lentils, bottle gourd, sesame
+Muthiya|v|H|100|gs|wheat flour, bottle gourd, sesame
+Sprouted Moong Salad|j|H|100||sprouted moong, cucumber, lemon
+Makai no Chevdo|v|S|100|dp|corn, peanut, milk
+Locho|v|T|100||gram flour, spiced oil
+Chaas|j|V|40|d|buttermilk, cumin
+Aam Panna|j|V|60||raw mango, mint
+Mohanthal|j|D|130|dn|gram flour, ghee, almond
+Basundi Angoor|j|D|140|dn|reduced milk, chenna
+Ghari|j|D|160|dgn|mawa, ghee, dry fruits
+Sukhdi|j|D|90|dg|wheat flour, ghee, jaggery
+Aamras Puri|j|D|170|g|mango pulp, fried bread
+Undhiyu Pizza|v|P|280|dgs|pizza base, undhiyu, cheese
+Manek Chowk Chocolate Sandwich Pizza|v|P|220|dg|bread base, chocolate, cheese
+Surti Chinese Bhel|v|C|140|gy|fried noodles, cabbage, sauce
+Sev Schezwan Noodles|v|C|170|gy|noodles, sev, schezwan sauce
+Kathiyawadi Paneer Bhurji|v|N|230|d|paneer, onion, chilli
+Jini Dosa|v|U|160|dg|dosa batter, vegetables, cheese
+[Jaipur|Rajasthan|Rajasthani|N]
+Dal Baati Churma|v|M|240|dg|lentils, wheat baati, ghee
+Gatte ki Sabzi|v|M|190|d|gram flour dumplings, curd
+Ker Sangri|v|M|230|m|desert beans, dried berries
+Papad ki Sabzi|j|M|150|d|papad, curd, spices
+Rajasthani Kadhi|j|M|130|d|curd, gram flour
+Panchmel Dal|j|M|170|d|five lentils, ghee
+Govind Gatta|j|M|210|dn|gram flour, paneer, cashew
+Lehsuni Palak|v|M|180|d|spinach, garlic
+Mangodi Sabzi|v|M|160||moong dumplings, spices
+Bajre ki Roti|j|B|60||pearl millet, salt
+Missi Roti|v|B|70|g|gram flour, wheat flour
+Bafla Baati|j|B|120|dg|wheat flour, ghee
+Pyaaz Kachori|v|S|70|g|flour, onion, spices
+Mirchi Vada|v|S|70||chilli, potato, gram flour
+Kalmi Vada|v|S|90||chana dal, spices
+Mawa Kachori|j|D|110|dgn|flour, mawa, sugar
+Raj Kachori|v|S|130|dg|crisp shell, sprouts, curd
+Gatte ka Pulao|v|R|180|d|rice, gram flour dumplings
+Rajasthani Veg Biryani|v|R|220|dn|rice, vegetables, cashew
+Jaipuri Chicken Biryani|n|R|290|d|rice, chicken, curd
+Laal Maas|n|M|410|d|mutton, mathania chilli, ghee
+Safed Maas|n|M|420|dn|mutton, cashew, curd
+Jungli Maas|n|M|400|d|mutton, ghee, red chilli
+Banjara Murgh|n|M|330|d|chicken, curd, spices
+Mohan Maas|n|M|430|dn|mutton, milk, almond
+Sula Kebab|n|S|350|d|mutton, curd, kachri
+Egg Ker Masala|e|M|180|e|egg, ker berries
+Bajra Raab|j|H|90|d|pearl millet, buttermilk
+Moth Dal Chaat|v|H|90||moth beans, onion, lemon
+Kachri Chutney Salad|v|H|80||wild cucumber, onion
+Ghevar|j|D|150|dgn|flour, ghee, rabri
+Churma Ladoo|j|D|100|dgn|wheat, ghee, jaggery
+Moong Dal Halwa|j|D|140|dn|moong dal, ghee, almond
+Malpua Rabri|j|D|130|dg|flour, milk, sugar syrup
+Makhaniya Lassi|j|V|110|dn|curd, saffron, pistachio
+Masala Chaas|j|V|50|d|buttermilk, cumin, mint
+Ker Sangri Pizza|v|P|290|dgm|pizza base, ker sangri, cheese
+Laal Maas Pizza|n|P|390|dg|pizza base, spicy mutton, cheese
+Mathania Chilli Noodles|v|C|180|gy|noodles, mathania chilli, vegetables
+Jaipuri Chilli Chicken|n|C|270|gy|chicken, red chilli, soy sauce
+Pink City Podi Dosa|v|U|140|d|dosa batter, lentil powder
+[Lucknow|Uttar Pradesh|Awadhi|N]
+Sheermal|v|B|80|dgn|flour, milk, saffron
+Ulte Tawa Paratha|v|B|60|dg|flour, ghee
+Roomali Roti|v|B|40|g|flour
+Tokri Chaat|v|S|130|d|potato basket, curd, chutneys
+Matar ki Chaat|v|S|80||white peas, spices
+Dahi ke Sholay|v|S|200|dg|hung curd, bread
+Paneer Galouti|v|S|220|dn|paneer, cashew, spices
+Rajma Galouti|v|S|200|d|kidney beans, ghee
+Kathal Biryani|v|R|240|d|rice, jackfruit, curd
+Awadhi Veg Biryani|v|R|230|dn|rice, vegetables, saffron
+Awadhi Chicken Biryani|n|R|310|d|rice, chicken, saffron
+Lucknowi Mutton Biryani|n|R|390|d|rice, mutton, kewra
+Tahiri|v|R|160|d|rice, peas, potato
+Nawabi Paneer Korma|v|M|260|dn|paneer, cashew, cream
+Bedmi Puri Aloo|v|T|110|g|lentil puri, potato curry
+Nimona|v|M|170||green peas, spices
+Sultani Dal|j|M|180|dn|toor dal, milk, cream
+Arhar Dal Tadka|j|H|130|d|toor dal, ghee, cumin
+Lauki Raita|j|H|90|d|bottle gourd, curd
+Chana Jor Salad|v|H|80||pressed chickpeas, onion, lemon
+Galouti Kebab|n|S|320|dn|minced mutton, spices
+Tunday Style Boti Kebab|n|S|340|d|mutton, curd, spices
+Kakori Kebab|n|S|330|dn|minced mutton, cream
+Shami Kebab|n|S|260|e|mutton, chana dal, egg
+Awadhi Mutton Korma|n|M|380|dn|mutton, curd, almond
+Nihari Kulcha|n|M|350|dg|mutton, kulcha, spices
+Murgh Awadhi Korma|n|M|320|dn|chicken, curd, cashew
+Murgh Musallam|n|M|480|den|whole spiced chicken, egg, nuts
+Shahi Tukda|j|D|130|dgn|fried bread, rabri, pistachio
+Malai Makhan|j|D|120|dn|milk foam, saffron
+Kali Gajar Halwa|v|D|140|dn|black carrot, milk, ghee
+Makhan Malai Kulfi|j|D|130|dn|milk, cream, saffron
+Imarti|j|D|90||urad batter, sugar syrup
+Thandai|j|V|100|dn|milk, almond, fennel
+Kashmiri Chai|j|V|80|dn|tea, milk, pistachio
+Galouti Pizza|n|P|370|dgn|pizza base, galouti, cheese
+Paneer Korma Pizza|v|P|290|dgn|pizza base, paneer korma, cheese
+Hazratganj Veg Manchurian|v|C|180|gy|vegetable balls, soy sauce
+Aminabad Chilli Chicken|n|C|270|gy|chicken, chilli, soy sauce
+Gomti Nagar Uttapam|v|U|120||dosa batter, onion, tomato
+[Kochi|Kerala|Kerala|S]
+Appam with Vegetable Stew|v|T|150||rice pancake, coconut milk, vegetables
+Puttu Kadala Curry|v|T|120||rice flour, coconut, black chickpeas
+Idiyappam Kurma|v|T|130|n|rice noodles, coconut, cashew
+Kappa Puzhukku|v|M|130|m|tapioca, coconut
+Kerala Avial|v|M|170|d|vegetables, coconut, curd
+Olan|j|M|140||ash gourd, coconut milk
+Erissery|v|M|150|m|pumpkin, cowpeas, coconut
+Kalan|j|M|140|dm|raw banana, curd, coconut
+Cabbage Thoran|j|H|110|m|cabbage, coconut
+Cherupayar Thoran|j|H|120|m|green gram, coconut
+Kadala Sundal|j|H|80||chickpeas, coconut
+Parippu Curry|j|M|120|d|moong dal, coconut, ghee
+Ghee Rice|v|R|160|dn|rice, ghee, cashew
+Thalassery Veg Biryani|v|R|230|dn|kaima rice, vegetables, cashew
+Thalassery Chicken Biryani|n|R|300|dn|kaima rice, chicken, cashew
+Kozhikode Fish Biryani|n|R|340|dfn|kaima rice, fish, cashew
+Malabar Parotta|v|B|40|g|flour, oil
+Pathiri|j|B|60||rice flour, coconut milk
+Karimeen Pollichathu|n|M|450|f|pearl spot fish, banana leaf
+Meen Moilee|n|M|380|f|fish, coconut milk
+Alleppey Fish Curry|n|M|340|f|fish, raw mango, coconut
+Chemmeen Roast|n|S|390|c|prawn, coconut slivers
+Koonthal Fry|n|S|350|c|squid, pepper
+Nadan Kozhi Curry|n|M|310||chicken, coconut, spices
+Kerala Beef Fry|n|S|330||beef, coconut, curry leaves
+Mutton Ishtu|n|M|380||mutton, coconut milk
+Kerala Egg Roast|e|M|170|e|egg, onion, spices
+Pazham Pori|v|S|70|g|banana, flour
+Parippu Vada|v|S|70||lentils, onion
+Unniyappam|j|S|90||rice, jaggery, banana
+Ada Pradhaman|j|D|130|n|rice flakes, coconut milk, jaggery
+Palada Payasam|j|D|130|d|rice flakes, milk
+Elaneer Pudding|j|D|120|d|tender coconut, milk
+Ela Ada|j|D|90||rice flour, coconut, jaggery
+Sulaimani Chai|j|V|40||black tea, lemon
+Sambharam|j|V|50|d|buttermilk, ginger
+Malabar Pepper Paneer Pizza|v|P|290|dg|pizza base, paneer, pepper
+Kerala Chicken Roast Pizza|n|P|340|dg|pizza base, chicken roast, cheese
+Kanthari Veg Noodles|v|C|190|gy|noodles, bird's eye chilli, vegetables
+Kanthari Chilli Chicken|n|C|280|gy|chicken, bird's eye chilli
+Marine Drive Paneer Kurma Parotta|v|N|220|dg|paneer, parotta
+[Chandigarh|Punjab|Punjabi|N]
+Sarson da Saag|v|M|210|dm|mustard greens, butter
+Makki di Roti|v|B|60|d|maize flour, ghee
+Amritsari Kulcha|v|B|140|dg|flour, potato, butter
+Lachha Paratha|v|B|60|dg|wheat flour, ghee
+Tandoori Roti|v|B|30|g|wheat flour
+Amritsari Chole|v|M|180||chickpeas, spices
+Punjabi Rajma|v|M|180|d|kidney beans, butter
+Punjabi Kadhi Pakora|v|M|170|d|curd, gram flour fritters
+Dal Makhani Punjabi|v|M|220|d|black lentils, cream
+Paneer Lababdar|v|M|260|dn|paneer, tomato, cashew
+Amritsari Paneer Bhurji|v|M|230|d|paneer, onion
+Baingan Bharta|v|M|180||roasted brinjal, onion
+Paneer Tikka Punjabi|v|S|250|d|paneer, curd
+Hara Chana Kebab|v|S|180|d|green chickpeas, paneer
+Punjabi Samosa|v|S|50|g|pastry, potato, peas
+Punjabi Veg Pulao|j|R|170|d|rice, peas, ghee
+Punjabi Veg Biryani|v|R|220|d|rice, vegetables
+Punjabi Chicken Biryani|n|R|300|d|rice, chicken
+Jeera Rice Ghee|j|R|130|d|rice, cumin, ghee
+Amritsari Fish Fry|n|S|350|fg|fish, gram flour, carom
+Tandoori Chicken Punjabi|n|S|320|d|chicken, curd
+Chicken Tikka|n|S|300|d|chicken, curd
+Butter Chicken Punjabi|n|M|340|dn|chicken, butter, cream
+Saag Gosht|n|M|390|dm|mutton, mustard greens
+Rara Mutton|n|M|420|d|mutton, minced mutton
+Dhaba Anda Curry|e|M|180|e|egg, onion, tomato
+Boondi Raita|j|H|80|d|curd, boondi
+Sprouted Chana Salad|j|H|100||sprouted chickpeas, cucumber
+Kheera Tamatar Salad|j|H|70||cucumber, tomato, lemon
+Patiala Lassi|j|V|100|d|curd, sugar, cream
+Shikanji|j|V|50||lemon, sugar, cumin
+Pinni|j|D|110|dgn|wheat flour, ghee, almond
+Gurh wale Chawal|j|D|110|dn|rice, jaggery, nuts
+Phirni|j|D|110|dn|ground rice, milk, saffron
+Gajrela|v|D|130|dn|carrot, milk, khoya
+Butter Chicken Kulcha Pizza|n|P|320|dg|kulcha base, butter chicken, cheese
+Saag Paneer Pizza|v|P|280|dg|pizza base, saag, paneer
+Sector 17 Chilli Paneer|v|C|230|dgy|paneer, capsicum, soy sauce
+Dhaba Chicken Manchurian|n|C|260|egy|chicken, soy sauce
+Sector 22 Masala Dosa|v|U|130|d|dosa batter, potato

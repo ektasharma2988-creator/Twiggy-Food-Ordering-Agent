@@ -91,3 +91,7 @@ These are templates; hosted platform values and public URLs must be supplied.
 - A new database is filled with 120 restaurants and 3,000 sample dishes on first start.
 - `POST /api/eval/token` and `POST /genie/chat` need no login. Protect or remove them for a real public service.
 - Payments are not integrated: placing an order only records it.
+
+## 7. Regional menus
+
+Menus come from `backend/app/data/regional_menus.txt`. On first start they replace the dishes of an untouched sample catalogue (SQLite is backed up first; affected cart items are removed and unconfirmed previews expire). Dish details are illustrative sample data.
