@@ -6,6 +6,8 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 import jwt
+from pydantic import BaseModel, Field
+from typing import Literal
 
 from backend.app.core.database import get_db
 from backend.app.core.security import (
@@ -28,6 +30,44 @@ router = APIRouter(
     prefix="/api/auth",
     tags=["Customer Authentication"]
 )
+
+eval_router = APIRouter(
+    prefix="/api/eval",
+    tags=["Evaluation"]
+)
+
+
+class EvaluationProfile(BaseModel):
+    diet: Literal["veg", "nonveg", "jain"] = "veg"
+    allergens: list[str] = Field(default_factory=list)
+    city: str = Field(default="Hyderabad", min_length=2, max_length=100)
+    budget: int = Field(default=500, ge=0)
+
+
+@eval_router.post("/token")
+def create_evaluation_token(profile: EvaluationProfile):
+    from backend.app.core.database import get_db
+    db = next(get_db())
+    try:
+        unique = str(uuid4())
+        customer = User(
+            id=unique,
+            name="Evaluation Customer",
+            email=f"eval-{unique}@example.com",
+            password_hash=hash_password(uuid4().hex),
+            city=profile.city.strip(),
+            diet=profile.diet,
+            allergens=profile.allergens,
+            budget=profile.budget,
+            is_active=True,
+            email_verified=False
+        )
+        db.add(customer)
+        db.commit()
+        db.refresh(customer)
+        return {"token": create_access_token(customer.id)}
+    finally:
+        db.close()
 
 bearer_scheme = HTTPBearer(auto_error=False)
 

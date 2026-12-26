@@ -1,0 +1,411 @@
+
+import { useEffect, useState } from 'react'
+import {
+  Routes,
+  Route,
+  NavLink,
+  Navigate,
+  useNavigate,
+} from 'react-router-dom'
+
+import AuthModal from './components/AuthModal'
+import RestaurantMenuModal from './components/RestaurantMenuModal'
+
+import Home from './pages/Home'
+import Restaurants from './pages/Restaurants'
+import Genie from './pages/Genie'
+import Account from './pages/Account'
+import Cart from './pages/Cart'
+
+import { apiRequest, clearSession } from './api'
+
+function App() {
+  const navigate = useNavigate()
+
+  const [search, setSearch] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [authMode, setAuthMode] = useState(null)
+
+  const [user, setUser] = useState(null)
+  const [sessionLoading, setSessionLoading] = useState(true)
+
+  const [diet, setDiet] = useState('all')
+  const [selectedRestaurant, setSelectedRestaurant] = useState(null)
+  const [cartCount, setCartCount] = useState(0)
+
+  // Genie AI state
+  const [genieMessage, setGenieMessage] = useState('')
+  const [genieMessages, setGenieMessages] = useState([
+    {
+      role: 'assistant',
+      text: 'Hi! I am Genie. Tell me what you are craving, your food preferences, or your budget. I will help you find something delicious!',
+    },
+  ])
+
+  const [genieLoading, setGenieLoading] = useState(false)
+  const [genieError, setGenieError] = useState('')
+
+  // Restore existing login session
+  useEffect(() => {
+    async function restoreSession() {
+      const token = localStorage.getItem('twiggy_token')
+
+      if (!token) {
+        setSessionLoading(false)
+        return
+      }
+
+      try {
+        const profile = await apiRequest('/api/auth/me')
+
+        setUser(profile)
+        localStorage.setItem('twiggy_user', JSON.stringify(profile))
+      } catch {
+        clearSession()
+        setUser(null)
+      } finally {
+        setSessionLoading(false)
+      }
+    }
+
+    restoreSession()
+  }, [])
+
+  useEffect(() => {
+    async function refreshCartCount() {
+      if (!user) {
+        setCartCount(0)
+        return
+      }
+      try {
+        const cart = await apiRequest('/api/cart')
+        setCartCount(cart.count || 0)
+      } catch {
+        setCartCount(0)
+      }
+    }
+
+    refreshCartCount()
+    window.addEventListener('twiggy:cart-updated', refreshCartCount)
+    return () => window.removeEventListener('twiggy:cart-updated', refreshCartCount)
+  }, [user])
+
+  // Listen for restaurant menu events
+  useEffect(() => {
+    function handleOpenMenu(event) {
+      if (!user) return
+
+      setSelectedRestaurant(event.detail)
+    }
+
+    window.addEventListener('twiggy:open-menu', handleOpenMenu)
+
+    return () => {
+      window.removeEventListener('twiggy:open-menu', handleOpenMenu)
+    }
+  }, [user])
+
+  // Successful login or signup
+  function handleAuthSuccess(loggedInUser) {
+    setUser(loggedInUser)
+    setAuthMode(null)
+    navigate('/restaurants')
+  }
+
+  // Logout
+  function handleLogout() {
+    clearSession()
+
+    setUser(null)
+    setSelectedRestaurant(null)
+
+    setSearch('')
+    setSelectedCategory('All')
+    setDiet('all')
+
+    setGenieMessage('')
+    setGenieMessages([
+      {
+        role: 'assistant',
+        text: 'Hi! I am Genie. Tell me what you are craving, your food preferences, or your budget. I will help you find something delicious!',
+      },
+    ])
+
+    setGenieError('')
+    setAuthMode(null)
+
+    navigate('/')
+  }
+
+  // Send message to Genie backend
+  async function handleGenieSend(event) {
+    event.preventDefault()
+
+    const message = genieMessage.trim()
+
+    if (!message || genieLoading || !user) return
+
+    setGenieMessages((previous) => [
+      ...previous,
+      { role: 'user', text: message },
+    ])
+
+    setGenieMessage('')
+    setGenieError('')
+    setGenieLoading(true)
+
+    try {
+      const response = await apiRequest('/genie/chat', {
+        method: 'POST',
+        body: JSON.stringify({ message }),
+      })
+
+      setGenieMessages((previous) => [
+        ...previous,
+        { role: 'assistant', text: response.reply },
+      ])
+    } catch (error) {
+      setGenieError(
+        error.message || 'Unable to contact Genie. Please try again.'
+      )
+    } finally {
+      setGenieLoading(false)
+    }
+  }
+
+  // Navigation styling
+  const navLinkClass = ({ isActive }) =>
+    `rounded-xl px-3 py-2 font-semibold transition ${
+      isActive
+        ? 'bg-orange-100 text-orange-700'
+        : 'text-stone-700 hover:bg-orange-50 hover:text-orange-600'
+    }`
+
+  // Show loading screen while checking login
+  if (sessionLoading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-orange-50">
+        <div className="text-center">
+          <div className="text-5xl">🍱</div>
+          <p className="mt-4 font-semibold text-stone-600">
+            Preparing your Twiggy experience...
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-orange-50 text-stone-900">
+
+      {/* TOP NAVIGATION */}
+      <header className="sticky top-0 z-50 border-b border-orange-100 bg-white shadow-sm">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+
+          <NavLink
+            to="/"
+            className="text-3xl font-black tracking-tight text-orange-600"
+          >
+            Twiggy<span className="text-stone-900">.</span>
+          </NavLink>
+
+          {user && (
+            <nav className="flex flex-wrap items-center gap-2 text-sm md:gap-4 md:text-base">
+
+              <NavLink to="/" end className={navLinkClass}>
+                Home
+              </NavLink>
+
+              <NavLink to="/restaurants" className={navLinkClass}>
+                Explore Restaurants
+              </NavLink>
+
+              <NavLink to="/genie" className={navLinkClass}>
+                🧞 Genie AI
+              </NavLink>
+
+              <NavLink to="/account" className={navLinkClass}>
+                My Account
+              </NavLink>
+
+              <NavLink to="/cart" className={navLinkClass}>
+                Cart ({cartCount})
+              </NavLink>
+
+            </nav>
+          )}
+
+          <div className="flex items-center gap-3">
+
+            {user ? (
+              <>
+                <span className="hidden font-semibold sm:inline">
+                  Hi, {user.name}
+                </span>
+
+                <button
+                  onClick={handleLogout}
+                  className="rounded-xl border border-orange-200 px-4 py-2 font-semibold hover:bg-orange-50"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => setAuthMode('login')}
+                  className="rounded-xl border border-orange-200 px-4 py-2 font-semibold hover:bg-orange-50"
+                >
+                  Login
+                </button>
+
+                <button
+                  onClick={() => setAuthMode('signup')}
+                  className="rounded-xl bg-orange-600 px-4 py-2 font-semibold text-white hover:bg-orange-700"
+                >
+                  Sign Up
+                </button>
+              </>
+            )}
+
+          </div>
+        </div>
+      </header>
+
+      {/* PAGE CONTENT */}
+      <main className="mx-auto min-h-[75vh] max-w-7xl px-6">
+
+        <Routes>
+
+          {/* HOME PAGE */}
+          <Route
+            path="/"
+            element={
+              <Home
+                user={user}
+                onExplore={() => navigate('/restaurants')}
+                onSignup={() => setAuthMode('signup')}
+                onLogin={() => setAuthMode('login')}
+              />
+            }
+          />
+
+          {/* RESTAURANTS PAGE */}
+          <Route
+            path="/restaurants"
+            element={
+              user ? (
+                <Restaurants
+                  search={search}
+                  setSearch={setSearch}
+                  selectedCategory={selectedCategory}
+                  setSelectedCategory={setSelectedCategory}
+                  diet={diet}
+                  setDiet={setDiet}
+                />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+
+          {/* GENIE AI PAGE */}
+          <Route
+            path="/genie"
+            element={
+              user ? (
+                <Genie
+                  messages={genieMessages}
+                  message={genieMessage}
+                  setMessage={setGenieMessage}
+                  onSend={handleGenieSend}
+                  loading={genieLoading}
+                  error={genieError}
+                />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+
+          {/* MY ACCOUNT PAGE */}
+          <Route
+            path="/account"
+            element={
+              user ? (
+                <Account
+                  user={user}
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <Navigate to="/" replace />
+              )
+            }
+          />
+
+          <Route
+            path="/cart"
+            element={user ? <Cart /> : <Navigate to="/" replace />}
+          />
+
+          {/* UNKNOWN URL */}
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
+
+        </Routes>
+
+        {/* GUEST MESSAGE */}
+        {!user && (
+          <section className="mb-12 rounded-3xl border border-orange-100 bg-white p-8 text-center shadow-sm">
+            <div className="text-5xl">🔐</div>
+
+            <h2 className="mt-4 text-2xl font-black">
+              Your food journey starts here!
+            </h2>
+
+            <p className="mx-auto mt-3 max-w-xl text-stone-600">
+              Please sign up or log in to explore restaurants, view menus,
+              use Genie AI and order your favourite dishes.
+            </p>
+
+            <button
+              onClick={() => setAuthMode('signup')}
+              className="mt-6 rounded-xl bg-orange-600 px-7 py-4 font-bold text-white hover:bg-orange-700"
+            >
+              Sign Up to Explore
+            </button>
+          </section>
+        )}
+
+      </main>
+
+      {/* FOOTER */}
+      <footer className="bg-white py-8 text-center text-sm text-stone-500">
+        © 2026 Twiggy. Made with ❤️ for food lovers.
+      </footer>
+
+      {/* LOGIN AND SIGNUP */}
+      {authMode && (
+        <AuthModal
+          mode={authMode}
+          onClose={() => setAuthMode(null)}
+          onSuccess={handleAuthSuccess}
+        />
+      )}
+
+      {/* RESTAURANT MENU */}
+      {user && selectedRestaurant && (
+        <RestaurantMenuModal
+          restaurant={selectedRestaurant}
+          diet={diet}
+          onClose={() => setSelectedRestaurant(null)}
+        />
+      )}
+
+    </div>
+  )
+}
+
+export default App

@@ -3,7 +3,7 @@ import os
 import requests
 
 from dotenv import load_dotenv
-from mcp.server.fastmcp import FastMCP
+from mcp.server.fastmcp import Context, FastMCP
 
 # Load configuration from the project's root .env file.
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -11,23 +11,44 @@ load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
 API_BASE_URL = os.getenv(
     "TWIGGY_API_URL",
-    "http://127.0.0.1:8000"
+    "http://127.0.0.1:8010"
 ).rstrip("/")
+ACCESS_TOKEN = os.getenv("TWIGGY_ACCESS_TOKEN", "")
 
 mcp = FastMCP("Twiggy Food Ordering MCP Server")
 
 
-def call_backend(method, endpoint, params=None, payload=None):
+def request_bearer(ctx: Context | None):
+    if ctx is None:
+        return ACCESS_TOKEN
+    try:
+        request = ctx.request_context.request
+        if request is not None:
+            authorization = request.headers.get("authorization", "")
+            if authorization.lower().startswith("bearer "):
+                return authorization[7:].strip()
+    except (AttributeError, ValueError):
+        pass
+    return ACCESS_TOKEN
+
+
+def call_backend(method, endpoint, params=None, payload=None, ctx: Context | None = None):
     """Send a request to the existing Twiggy FastAPI backend."""
 
     url = f"{API_BASE_URL}{endpoint}"
 
     try:
+        headers = {}
+        token = request_bearer(ctx)
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+
         response = requests.request(
             method=method,
             url=url,
             params=params,
             json=payload,
+            headers=headers,
             timeout=20
         )
 
@@ -62,8 +83,10 @@ def call_backend(method, endpoint, params=None, payload=None):
 
 @mcp.tool()
 def search_restaurants(
+    ctx: Context,
     city: str = "Hyderabad",
     cuisine: str = "",
+    dish_cuisine: str = "",
     veg: bool = False,
     max_price: float = 0,
     min_rating: float = 0
@@ -80,6 +103,9 @@ def search_restaurants(
     if cuisine:
         params["cuisine"] = cuisine
 
+    if dish_cuisine:
+        params["dish_cuisine"] = dish_cuisine
+
     if veg:
         params["veg"] = True
 
@@ -92,7 +118,8 @@ def search_restaurants(
     return call_backend(
         "GET",
         "/api/restaurants",
-        params=params
+        params=params,
+        ctx=ctx
     )
 
 
@@ -101,14 +128,15 @@ def search_restaurants(
 # =========================================================
 
 @mcp.tool()
-def get_menu(restaurant_id: int) -> dict:
+def get_menu(ctx: Context, restaurant_id: int) -> dict:
     """
     Get the menu and available dishes for a restaurant.
     """
 
     return call_backend(
         "GET",
-        f"/api/restaurants/{restaurant_id}/menu"
+        f"/api/restaurants/{restaurant_id}/menu",
+        ctx=ctx
     )
 
 
@@ -118,9 +146,9 @@ def get_menu(restaurant_id: int) -> dict:
 
 @mcp.tool()
 def add_to_cart(
+    ctx: Context,
     dish_id: int,
-    quantity: int = 1,
-    user_id: str = "demo-user"
+    quantity: int = 1
 ) -> dict:
     """
     Add a dish to the user's Twiggy shopping cart.
@@ -132,16 +160,13 @@ def add_to_cart(
             "error": "Quantity must be at least 1."
         }
 
-    payload = {
-        "user_id": user_id,
-        "dish_id": dish_id,
-        "quantity": quantity
-    }
+    payload = {"dish_id": dish_id, "quantity": quantity}
 
     return call_backend(
         "POST",
         "/api/cart/items",
-        payload=payload
+        payload=payload,
+        ctx=ctx
     )
 
 
@@ -150,16 +175,12 @@ def add_to_cart(
 # =========================================================
 
 @mcp.tool()
-def view_cart(user_id: str = "demo-user") -> dict:
+def view_cart(ctx: Context) -> dict:
     """
     View the user's cart, including items and total price.
     """
 
-    return call_backend(
-        "GET",
-        "/api/cart",
-        params={"user_id": user_id}
-    )
+    return call_backend("GET", "/api/cart", ctx=ctx)
 
 
 # =========================================================
@@ -167,7 +188,7 @@ def view_cart(user_id: str = "demo-user") -> dict:
 # =========================================================
 
 @mcp.tool()
-def preview_order(user_id: str = "demo-user") -> dict:
+def preview_order(ctx: Context, address_id: int) -> dict:
     """
     Create an order preview.
 
@@ -178,7 +199,8 @@ def preview_order(user_id: str = "demo-user") -> dict:
     return call_backend(
         "POST",
         "/api/orders/preview",
-        payload={"user_id": user_id}
+        payload={"address_id": address_id},
+        ctx=ctx
     )
 
 
@@ -188,8 +210,8 @@ def preview_order(user_id: str = "demo-user") -> dict:
 
 @mcp.tool()
 def place_order(
-    confirmation_id: str,
-    user_id: str = "demo-user"
+    ctx: Context,
+    confirmation_id: str
 ) -> dict:
     """
     Place an order using its preview confirmation ID.
@@ -206,15 +228,13 @@ def place_order(
             "error": "A valid confirmation ID is required."
         }
 
-    payload = {
-        "user_id": user_id,
-        "confirmation_id": confirmation_id
-    }
+    payload = {"confirmation_id": confirmation_id}
 
     return call_backend(
         "POST",
         "/api/orders/place",
-        payload=payload
+        payload=payload,
+        ctx=ctx
     )
 
 
@@ -224,18 +244,14 @@ def place_order(
 
 @mcp.tool()
 def track_order(
-    confirmation_id: str,
-    user_id: str = "demo-user"
+    ctx: Context,
+    confirmation_id: str
 ) -> dict:
     """
     Get the status and details of an existing order.
     """
 
-    return call_backend(
-        "GET",
-        f"/api/orders/{confirmation_id}",
-        params={"user_id": user_id}
-    )
+    return call_backend("GET", f"/api/orders/{confirmation_id}", ctx=ctx)
 
 
 # =========================================================
@@ -244,8 +260,9 @@ def track_order(
 
 @mcp.tool()
 def cancel_order(
+    ctx: Context,
     confirmation_id: str,
-    user_id: str = "demo-user"
+    reason: str = "Customer requested cancellation"
 ) -> dict:
     """
     Request cancellation of an existing order.
@@ -256,7 +273,8 @@ def cancel_order(
     return call_backend(
         "POST",
         f"/api/orders/{confirmation_id}/cancel",
-        payload={"user_id": user_id}
+        payload={"reason": reason},
+        ctx=ctx
     )
 
 
@@ -265,4 +283,47 @@ def cancel_order(
 # =========================================================
 
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    transport = os.getenv("MCP_TRANSPORT", "streamable-http")
+    if transport == "streamable-http":
+        import uvicorn
+
+        host = os.getenv("MCP_HOST", "127.0.0.1")
+        port = int(os.getenv("MCP_PORT", "8011"))
+
+        async def authorized_mcp(scope, receive, send):
+            if scope["type"] == "http":
+                headers = {key.lower(): value for key, value in scope.get("headers", [])}
+                authorization = headers.get(b"authorization", b"").decode("latin-1")
+                if not authorization.lower().startswith("bearer "):
+                    await send({
+                        "type": "http.response.start",
+                        "status": 401,
+                        "headers": [(b"content-type", b"application/json")],
+                    })
+                    await send({"type": "http.response.body", "body": b'{"detail":"Authentication required"}'})
+                    return
+
+                token = authorization[7:].strip()
+                try:
+                    profile = requests.get(
+                        f"{API_BASE_URL}/api/auth/me",
+                        headers={"Authorization": f"Bearer {token}"},
+                        timeout=10,
+                    )
+                    if not profile.ok:
+                        raise requests.RequestException("Invalid bearer token")
+                except requests.RequestException:
+                    await send({
+                        "type": "http.response.start",
+                        "status": 401,
+                        "headers": [(b"content-type", b"application/json")],
+                    })
+                    await send({"type": "http.response.body", "body": b'{"detail":"Invalid bearer token"}'})
+                    return
+
+            await app(scope, receive, send)
+
+        app = mcp.streamable_http_app()
+        uvicorn.run(authorized_mcp, host=host, port=port)
+    else:
+        mcp.run(transport=transport)

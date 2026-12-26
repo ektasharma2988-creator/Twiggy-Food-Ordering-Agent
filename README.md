@@ -313,3 +313,68 @@ http://127.0.0.1:8010/openapi.json
 | POST | `/genie/chat` | Chat with the Genie assistant |
 
 Customer-specific endpoints require a
+
+## MCP Server
+
+Twiggy provides a stdio MCP server in `mcp_server/server.py`. VS Code configuration is in `.vscode/mcp.json`.
+
+1. Start Twiggy backend on port 8010:
+
+   ```powershell
+   python -m uvicorn backend.app.main:app --reload --port 8010
+   ```
+
+2. In VS Code, open **Command Palette → MCP: List Servers**, select `twiggy`, and start it.
+
+3. VS Code prompts for `Twiggy authenticated customer JWT`. Enter a real JWT for protected cart/order tools; public discovery tools can use an empty value.
+
+The MCP configuration:
+
+- Runs `mcp_server/server.py` using Python.
+- Uses `http://127.0.0.1:8010` as `TWIGGY_API_URL`.
+- Supplies `TWIGGY_ACCESS_TOKEN` through a password prompt rather than storing it in the repository.
+
+Registered tools:
+
+| Tool | Backend operation |
+|---|---|
+| `search_restaurants` | Restaurant discovery |
+| `get_menu` | Restaurant menu retrieval |
+| `add_to_cart` | Add a dish to the authenticated customer's cart |
+| `view_cart` | Retrieve the authenticated customer's cart |
+| `preview_order` | Create an order preview |
+| `place_order` | Place a confirmed order |
+| `track_order` | Retrieve order status |
+| `cancel_order` | Cancel an eligible order |
+
+For a terminal stdio launch:
+
+```powershell
+$env:TWIGGY_API_URL="http://127.0.0.1:8010"
+$env:TWIGGY_ACCESS_TOKEN="<authenticated customer JWT>"
+python mcp_server/server.py
+```
+
+The server has no HTTP browser URL; it communicates with an MCP-compatible client over stdio.
+
+## 40 Intent Test Dataset
+
+The curated intent suite is stored in `backend/app/tests/sample_test_cases.json`.
+
+Each of the 40 cases includes:
+
+- unique ID and category;
+- natural-language input;
+- expected output;
+- required parameters;
+- expected MCP/backend operation;
+- actual output;
+- execution status (`PASS`, `FAIL`, `NOT_TESTED`, or `BLOCKED`).
+
+Run the dataset-schema tests:
+
+```powershell
+python -m pytest backend/app/tests/test_sample_cases.py -q
+```
+
+The supplied cases may initially be `NOT_TESTED` until executed through the real Genie/MCP/backend workflow. This is deliberate: the dataset must not claim successful execution without evidence. Protected and consequential cases require authenticated test fixtures and explicit confirmation.

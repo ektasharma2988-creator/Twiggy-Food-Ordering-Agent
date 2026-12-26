@@ -35,7 +35,7 @@ langgraph-prebuilt==1.2.0
 langgraph-sdk==0.4.17
 langsmith==0.18.2
 markdown-it-py==4.4.0
-mcp==2.4.0
+mcp<2
 mcp-types==2.4.0
 mdurl==0.1.2
 meteorjson==3.13.0

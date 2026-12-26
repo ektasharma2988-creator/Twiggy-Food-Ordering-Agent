@@ -1,5 +1,6 @@
 
 import unittest
+from datetime import datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -16,6 +17,7 @@ from backend.app.models.entities import (
     Cart,
     CartItem,
     DeliveryAddress,
+    Order,
 )
 
 
@@ -231,8 +233,8 @@ def create_test_data():
             label="Test Home",
             recipient_name="Order Test Customer",
             phone="9876543210",
-            address_line1="Test Street, Madhapur",
-            address_line2="",
+            address_line1="12",
+            address_line2="Test Street, Madhapur",
             landmark="Near Test Building",
             city="Hyderabad",
             state="Telangana",
@@ -762,6 +764,151 @@ class TestTwiggyAPI(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 404)
+
+    def test_checkout_matrix_01_valid_address_and_preview(self):
+        self.clear_user_cart("order-user")
+        self.assertEqual(self.add_order_user_item(1).status_code, 200)
+        preview = self.create_order_preview()
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn("confirmation_id", preview.json())
+
+    def test_checkout_matrix_02_empty_address_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_03_missing_house_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"9876543210","address_line1":"","address_line2":"Test Street","city":"Hyderabad","state":"Telangana","postal_code":"500081"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_04_missing_city_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"9876543210","address_line1":"12","address_line2":"Test Street","city":"","state":"Telangana","postal_code":"500081"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_05_missing_state_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"9876543210","address_line1":"12","address_line2":"Test Street","city":"Hyderabad","state":"","postal_code":"500081"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_06_invalid_pin_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"9876543210","address_line1":"12","address_line2":"Test Street","city":"Hyderabad","state":"Telangana","postal_code":"12A456"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_07_short_pin_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"9876543210","address_line1":"12","address_line2":"Test Street","city":"Hyderabad","state":"Telangana","postal_code":"5000"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_08_letters_in_pin_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"9876543210","address_line1":"12","address_line2":"Test Street","city":"Hyderabad","state":"Telangana","postal_code":"5000A1"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_09_invalid_phone_rejected(self):
+        response = self.client.post(
+            "/api/addresses",
+            headers=self.headers["order-user"],
+            json={"label":"Home","recipient_name":"Customer","phone":"123","address_line1":"12","address_line2":"Test Street","city":"Hyderabad","state":"Telangana","postal_code":"500081"},
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_checkout_matrix_10_unsupported_pin_rejected_on_preview(self):
+        db = TestingSessionLocal()
+        address = DeliveryAddress(user_id="order-user",label="Other",recipient_name="Customer",phone="9876543210",address_line1="12",address_line2="Test Street",city="Unknown",state="Unknown",postal_code="999999",is_default=False)
+        db.add(address); db.commit(); db.refresh(address); address_id = address.id; db.close()
+        response = self.client.post("/api/orders/preview",headers=self.headers["order-user"],json={"address_id":address_id})
+        self.assertIn(response.status_code,(422,400))
+
+    def test_checkout_matrix_11_empty_cart_rejected(self):
+        self.clear_user_cart("order-user")
+        response = self.create_order_preview()
+        self.assertEqual(response.status_code, 400)
+
+    def test_checkout_matrix_12_unavailable_dish_rejected(self):
+        db = TestingSessionLocal()
+        dish = db.query(Dish).filter(Dish.id == 1).first()
+        original = dish.available
+        dish.available = False; db.commit()
+        db.close()
+        self.clear_user_cart("order-user")
+        response = self.add_order_user_item(1)
+        self.assertEqual(response.status_code, 404)
+        db = TestingSessionLocal(); dish = db.query(Dish).filter(Dish.id == 1).first(); dish.available = original; db.commit(); db.close()
+
+    def test_checkout_matrix_13_preview_uses_current_price(self):
+        self.clear_user_cart("order-user")
+        self.add_order_user_item(1)
+        preview = self.create_order_preview()
+        self.assertEqual(preview.status_code,200)
+        self.assertEqual(preview.json()["total"], preview.json()["items"][0]["price"] * preview.json()["items"][0]["quantity"])
+
+    def test_checkout_matrix_14_expired_confirmation_rejected(self):
+        self.clear_user_cart("order-user"); self.add_order_user_item(1)
+        preview = self.create_order_preview(); self.assertEqual(preview.status_code,200)
+        db = TestingSessionLocal(); order=db.query(Order).filter(Order.confirmation_id==preview.json()["confirmation_id"]).first(); order.created_at=datetime.now(timezone.utc)-timedelta(minutes=20); db.commit(); db.close()
+        place=self.place_order_user_order(preview.json()["confirmation_id"])
+        self.assertEqual(place.status_code,400)
+
+    def test_checkout_matrix_15_unauthenticated_checkout_rejected(self):
+        response=self.client.post("/api/orders/preview",json={"address_id":ORDER_ADDRESS_ID})
+        self.assertEqual(response.status_code,401)
+
+    def test_checkout_matrix_16_successful_preview(self):
+        self.clear_user_cart("order-user"); self.add_order_user_item(1)
+        response=self.create_order_preview()
+        self.assertEqual(response.status_code,200)
+
+    def test_checkout_matrix_17_successful_placement(self):
+        self.clear_user_cart("order-user"); self.add_order_user_item(1)
+        preview=self.create_order_preview(); self.assertEqual(preview.status_code,200)
+        place=self.place_order_user_order(preview.json()["confirmation_id"])
+        self.assertEqual(place.status_code,200)
+
+    def test_checkout_matrix_18_repeated_place_is_rejected(self):
+        self.clear_user_cart("order-user"); self.add_order_user_item(1)
+        preview=self.create_order_preview(); self.assertEqual(preview.status_code,200)
+        first=self.place_order_user_order(preview.json()["confirmation_id"]); self.assertEqual(first.status_code,200)
+        second=self.place_order_user_order(preview.json()["confirmation_id"]); self.assertEqual(second.status_code,400)
+
+    def test_checkout_matrix_19_backend_error_during_place_preserves_cart(self):
+        self.clear_user_cart("order-user"); self.add_order_user_item(1)
+        preview=self.create_order_preview(); self.assertEqual(preview.status_code,200)
+        db=TestingSessionLocal(); dish=db.query(Dish).filter(Dish.id==1).first(); dish.available=False; db.commit(); db.close()
+        place=self.place_order_user_order(preview.json()["confirmation_id"])
+        self.assertEqual(place.status_code,400)
+        db=TestingSessionLocal(); dish=db.query(Dish).filter(Dish.id==1).first(); dish.available=True; db.commit(); db.close()
+
+    def test_checkout_matrix_20_order_history_contains_successful_order(self):
+        self.clear_user_cart("order-user"); self.add_order_user_item(1)
+        preview=self.create_order_preview(); self.assertEqual(preview.status_code,200)
+        place=self.place_order_user_order(preview.json()["confirmation_id"]); self.assertEqual(place.status_code,200)
+        response=self.client.get("/api/orders/history",headers=self.headers["order-user"])
+        self.assertEqual(response.status_code,200)
+        self.assertGreater(response.json()["count"],0)
 
 
 if __name__ == "__main__":

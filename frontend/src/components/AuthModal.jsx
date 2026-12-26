@@ -1,0 +1,215 @@
+
+import { useState } from 'react'
+import { apiRequest, saveSession } from '../api'
+
+function AuthModal({ mode, onClose, onSuccess }) {
+  const [activeMode, setActiveMode] = useState(mode)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    password: '',
+    city: 'Hyderabad',
+    diet: 'veg',
+    budget: 500,
+  })
+
+  function updateField(event) {
+    const { name, value } = event.target
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value,
+    }))
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setError('')
+    setLoading(true)
+
+    try {
+      const isSignup = activeMode === 'signup'
+
+      const endpoint = isSignup
+        ? '/api/auth/register'
+        : '/api/auth/login'
+
+      const payload = isSignup
+        ? {
+            name: form.name,
+            email: form.email,
+            password: form.password,
+            city: form.city,
+            diet: form.diet,
+            budget: Number(form.budget),
+            allergens: [],
+          }
+        : {
+            email: form.email,
+            password: form.password,
+          }
+
+      const result = await apiRequest(endpoint, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+
+      saveSession(result)
+      onSuccess(result.user)
+      onClose()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-3xl font-black text-orange-600">
+              {activeMode === 'signup' ? 'Join Twiggy!' : 'Welcome Back!'}
+            </h2>
+            <p className="mt-2 text-sm text-stone-500">
+              {activeMode === 'signup'
+                ? 'Create your food-loving account.'
+                : 'Login to continue ordering.'}
+            </p>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="rounded-full bg-stone-100 px-3 py-2 text-xl"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {activeMode === 'signup' && (
+            <>
+              <input
+                name="name"
+                value={form.name}
+                onChange={updateField}
+                placeholder="Full name"
+                required
+                minLength={2}
+                maxLength={100}
+                className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
+              />
+
+              <input
+                name="city"
+                value={form.city}
+                onChange={updateField}
+                placeholder="City"
+                required
+                className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
+              />
+
+              <select
+                name="diet"
+                value={form.diet}
+                onChange={updateField}
+                className="w-full rounded-xl border p-3"
+              >
+                <option value="veg">Vegetarian</option>
+                <option value="nonveg">Non-Vegetarian</option>
+                <option value="jain">Jain</option>
+              </select>
+
+              <input
+                type="number"
+                name="budget"
+                value={form.budget}
+                onChange={updateField}
+                placeholder="Food budget (₹)"
+                min="0"
+                required
+                className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
+              />
+            </>
+          )}
+
+          <input
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={updateField}
+            placeholder="Email address"
+            required
+            autoComplete="email"
+            className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
+          />
+
+          <input
+            type="password"
+            name="password"
+            value={form.password}
+            onChange={updateField}
+            placeholder="Password (minimum 8 characters)"
+            required
+            minLength={8}
+            maxLength={128}
+            autoComplete={
+              activeMode === 'signup' ? 'new-password' : 'current-password'
+            }
+            className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
+          />
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-xl bg-red-50 p-3 text-sm text-red-600"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-orange-600 py-4 font-bold text-white hover:bg-orange-700 disabled:opacity-50"
+          >
+            {loading
+              ? 'Please wait...'
+              : activeMode === 'signup'
+                ? 'Create Account'
+                : 'Login'}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-stone-600">
+          {activeMode === 'signup'
+            ? 'Already have an account?'
+            : "Don't have an account?"}
+
+          <button
+            onClick={() => {
+              setActiveMode(activeMode === 'signup' ? 'login' : 'signup')
+              setError('')
+            }}
+            className="ml-2 font-bold text-orange-600"
+          >
+            {activeMode === 'signup' ? 'Login' : 'Sign Up'}
+          </button>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+export default AuthModal

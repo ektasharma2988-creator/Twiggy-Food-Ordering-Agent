@@ -1,0 +1,342 @@
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../api'
+
+const emptyAddress = {
+  label: 'Home',
+  recipient_name: '',
+  phone: '',
+  address_line1: '',
+  address_line2: '',
+  landmark: '',
+  city: '',
+  state: '',
+  postal_code: '',
+  delivery_instructions: '',
+  is_default: false,
+}
+
+export default function Cart() {
+  const [cart, setCart] = useState({ items: [], count: 0, subtotal: 0, total: 0 })
+  const [addresses, setAddresses] = useState([])
+  const [selectedAddress, setSelectedAddress] = useState('')
+  const [address, setAddress] = useState(emptyAddress)
+  const [showAddressForm, setShowAddressForm] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [preview, setPreview] = useState(null)
+  const [placedOrder, setPlacedOrder] = useState(null)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [highValueConfirmed, setHighValueConfirmed] = useState(false)
+
+  async function refresh() {
+    setLoading(true)
+    setError('')
+    try {
+      const [cartData, addressData] = await Promise.all([
+        apiRequest('/api/cart'),
+        apiRequest('/api/addresses'),
+      ])
+      setCart(cartData)
+      setAddresses(addressData)
+      if (!selectedAddress) {
+        const defaultAddress = addressData.find((item) => item.is_default) || addressData[0]
+        if (defaultAddress) setSelectedAddress(String(defaultAddress.id))
+      }
+      window.dispatchEvent(new CustomEvent('twiggy:cart-updated'))
+    } catch (err) {
+      setError(err.message || 'Unable to load your cart.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { refresh() }, [])
+
+  async function updateQuantity(dishId, quantity) {
+    if (quantity < 1 || busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await apiRequest(`/api/cart/items/${dishId}/quantity/${quantity}`, { method: 'PUT' })
+      await refresh()
+    } catch (err) {
+      setError(err.message || 'Unable to update quantity.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function removeItem(dishId) {
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      await apiRequest(`/api/cart/items/${dishId}`, { method: 'DELETE' })
+      await refresh()
+    } catch (err) {
+      setError(err.message || 'Unable to remove item.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function saveAddress(event) {
+    event.preventDefault()
+    const errors = {}
+    if (!address.recipient_name.trim()) errors.recipient_name = 'Full name is required.'
+    if (!/^[6-9]\d{9}$/.test(address.phone.replace(/\D/g, ''))) errors.phone = 'Please enter a valid 10-digit mobile number.'
+    if (!address.address_line1.trim()) errors.address_line1 = 'House/Flat number is required.'
+    if (!address.address_line2.trim()) errors.address_line2 = 'Street and area are required.'
+    if (!address.city.trim()) errors.city = 'City is required.'
+    if (!address.state.trim()) errors.state = 'State is required.'
+    if (!/^\d{6}$/.test(address.postal_code)) errors.postal_code = 'Please enter a valid 6-digit PIN code.'
+    setFieldErrors(errors)
+    if (Object.keys(errors).length) {
+      setError('Invalid delivery address. Please check your details.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      const created = await apiRequest('/api/addresses', {
+        method: 'POST',
+        body: JSON.stringify(address),
+      })
+      setAddresses((previous) => [created, ...previous])
+      setSelectedAddress(String(created.id))
+      setAddress(emptyAddress)
+      setFieldErrors({})
+      setShowAddressForm(false)
+      setMessage('Address saved.')
+    } catch (err) {
+      setError(err.message || 'Unable to save address.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function deleteAddress(addressId) {
+    if (busy) return
+    setBusy(true)
+    try {
+      await apiRequest(`/api/addresses/${addressId}`, { method: 'DELETE' })
+      await refresh()
+      setSelectedAddress('')
+    } catch (err) {
+      setError(err.message || 'Unable to delete address.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function previewOrder() {
+    if (!selectedAddress) {
+      setError('Please select a delivery address.')
+      return
+    }
+    setBusy(true)
+    setError('')
+    setMessage('')
+    try {
+      const previewData = await apiRequest('/api/orders/preview', {
+        method: 'POST',
+        body: JSON.stringify({ address_id: Number(selectedAddress) }),
+      })
+      setPreview(previewData)
+      setMessage(previewData.message || 'Order preview ready.')
+    } catch (err) {
+      setPreview(null)
+      setError(err.message || 'Unable to preview order.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function placeOrder() {
+    if (!preview?.confirmation_id) {
+      setError('Please preview the order before placing it.')
+      return
+    }
+    if (preview.requires_additional_confirmation && !highValueConfirmed) {
+      setError('Please confirm the higher-value order before placing it.')
+      return
+    }
+    if (busy) return
+    setBusy(true)
+    setError('')
+    try {
+      const placed = await apiRequest('/api/orders/place', {
+        method: 'POST',
+        body: JSON.stringify({
+          confirmation_id: preview.confirmation_id,
+          confirmed_high_value: preview.requires_additional_confirmation
+            ? highValueConfirmed
+            : false,
+        }),
+      })
+      setPlacedOrder(placed)
+      setPreview(null)
+      await refresh()
+    } catch (err) {
+      setError(err.message || 'Unable to place order.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function setAddressField(field, value) {
+    setAddress((previous) => ({ ...previous, [field]: value }))
+  }
+
+  return (
+    <div className="py-10">
+      <h1 className="text-3xl font-black">Your Cart</h1>
+      {loading && <p className="mt-6 rounded-xl bg-white p-6">Loading cart...</p>}
+      {error && <p className="mt-5 rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}
+      {message && <p className="mt-5 rounded-xl bg-green-50 p-4 text-green-700">{message}</p>}
+
+      {!loading && cart.items.length === 0 && (
+        <div className="mt-6 rounded-2xl bg-white p-10 text-center text-stone-500">Your cart is empty.</div>
+      )}
+
+      {!loading && cart.items.length > 0 && (
+        <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_380px]">
+          <div className="space-y-4">
+            {cart.items.map((item) => (
+              <article key={item.dish_id} className="flex gap-4 rounded-2xl bg-white p-4 shadow-sm">
+                {item.image_url && <img src={item.image_url} alt="" className="h-24 w-24 rounded-xl object-cover" />}
+                <div className="flex-1">
+                  <h2 className="font-bold">{item.name}</h2>
+                  <p className="text-sm text-stone-500">{item.restaurant_name}</p>
+                  <p className="mt-1 font-semibold">₹{item.price} each</p>
+                  <div className="mt-3 flex items-center gap-3">
+                    <button disabled={busy || item.quantity <= 1} onClick={() => updateQuantity(item.dish_id, item.quantity - 1)} className="h-8 w-8 rounded-lg border disabled:opacity-40">-</button>
+                    <span className="font-bold">{item.quantity}</span>
+                    <button disabled={busy} onClick={() => updateQuantity(item.dish_id, item.quantity + 1)} className="h-8 w-8 rounded-lg border">+</button>
+                    <button disabled={busy} onClick={() => removeItem(item.dish_id)} className="ml-3 text-sm font-semibold text-red-600">Remove</button>
+                  </div>
+                </div>
+                <div className="font-black text-orange-600">₹{item.subtotal}</div>
+              </article>
+            ))}
+          </div>
+
+          <aside className="h-fit rounded-2xl bg-white p-5 shadow-sm">
+            <h2 className="text-xl font-black">Checkout</h2>
+            <div className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between"><span>Items</span><b>{cart.count}</b></div>
+              <div className="flex justify-between"><span>Subtotal</span><b>₹{cart.subtotal}</b></div>
+              <div className="flex justify-between border-t pt-3 text-lg"><span>Payable</span><b>₹{cart.total}</b></div>
+            </div>
+
+            <h3 className="mt-6 font-bold">Delivery address</h3>
+            <div className="mt-2 space-y-2">
+              {addresses.map((item) => (
+                <label key={item.id} className="flex gap-2 rounded-xl border p-3 text-sm">
+                  <input type="radio" checked={selectedAddress === String(item.id)} onChange={() => setSelectedAddress(String(item.id))} />
+                  <span className="flex-1"><b>{item.label}</b> · {item.recipient_name}<br />{item.address_line1}, {item.city} {item.postal_code}</span>
+                  <button type="button" onClick={() => deleteAddress(item.id)} className="text-red-600">×</button>
+                </label>
+              ))}
+            </div>
+            <button onClick={() => setShowAddressForm((value) => !value)} className="mt-3 text-sm font-bold text-orange-600">+ Add address</button>
+
+            {showAddressForm && (
+              <form onSubmit={saveAddress} className="mt-4 space-y-2">
+                {[
+                  ['label', 'Address type'], ['recipient_name', 'Full name'], ['phone', 'Phone'],
+                  ['address_line1', 'House / flat'], ['address_line2', 'Street / area'], ['landmark', 'Landmark'],
+                  ['city', 'City'], ['state', 'State'], ['postal_code', 'PIN code'],
+                ].map(([field, label]) => (
+                  <div key={field}>
+                    <input
+                      required={!['landmark'].includes(field)}
+                      value={address[field]}
+                      onChange={(event) => setAddressField(field, event.target.value)}
+                      placeholder={label}
+                      className={`w-full rounded-lg border p-2 text-sm ${fieldErrors[field] ? 'border-red-600 bg-red-50' : 'border-stone-300'}`}
+                    />
+                    {fieldErrors[field] && (
+                      <p className="mt-1 text-xs font-semibold text-red-600">⚠ {fieldErrors[field]}</p>
+                    )}
+                  </div>
+                ))}
+                <button disabled={busy} className="w-full rounded-lg bg-orange-600 py-2 font-bold text-white">Save address</button>
+              </form>
+            )}
+
+            <button disabled={busy} onClick={previewOrder} className="mt-5 w-full rounded-xl bg-orange-600 py-3 font-bold text-white disabled:bg-stone-400">
+              {busy ? 'Processing...' : 'Preview Order'}
+            </button>
+
+            {preview && (
+              <div className="mt-5 rounded-xl border border-orange-200 bg-orange-50 p-4">
+                <h3 className="font-bold">Order Preview</h3>
+                {(preview.items || []).map((item) => (
+                  <div key={item.dish_id} className="mt-2 flex justify-between text-sm">
+                    <span>{item.quantity}× {item.dish_name}</span>
+                    <b>₹{item.price * item.quantity}</b>
+                  </div>
+                ))}
+                <div className="mt-3 space-y-1 border-t pt-3 text-sm">
+                  <div className="flex justify-between"><span>Subtotal</span><b>₹{preview.subtotal ?? preview.total}</b></div>
+                  <div className="flex justify-between"><span>Delivery charge</span><b>₹{preview.delivery_charge ?? 0}</b></div>
+                  <div className="flex justify-between"><span>Fees/taxes</span><b>₹{preview.taxes_or_fees ?? 0}</b></div>
+                  <div className="flex justify-between text-lg"><span>Payable</span><b>₹{preview.payable_total ?? preview.total}</b></div>
+                </div>
+                {preview.requires_additional_confirmation && (
+                  <label className="mt-4 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={highValueConfirmed}
+                      onChange={(event) => setHighValueConfirmed(event.target.checked)}
+                      className="mt-1"
+                    />
+                    <span>{preview.additional_confirmation_message}</span>
+                  </label>
+                )}
+                <button disabled={busy} onClick={placeOrder} className="mt-4 w-full rounded-xl bg-green-700 py-3 font-bold text-white disabled:bg-stone-400">
+                  {busy ? 'Placing...' : 'Place Order'}
+                </button>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {placedOrder && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4">
+          <div className="w-full max-w-lg rounded-3xl bg-white p-8 text-center shadow-2xl">
+            <div className="text-5xl">🎉</div>
+            <h2 className="mt-4 text-2xl font-black text-green-700">Congratulations! Your order has been placed!</h2>
+            <p className="mt-3 text-sm text-stone-600">Confirmation: <b>{placedOrder.confirmation_id}</b></p>
+            <p className="mt-2 text-lg font-bold">₹{placedOrder.total}</p>
+            <p className="mt-2 text-sm">Status: <b>{placedOrder.status}</b></p>
+            {(placedOrder.items || []).length > 0 && (
+              <div className="mt-4 text-left text-sm">
+                {(placedOrder.items || []).map((item) => (
+                  <div key={`${item.dish_name}-${item.quantity}`} className="flex justify-between">
+                    <span>{item.quantity}× {item.dish_name}</span>
+                    <b>₹{item.price * item.quantity}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+            {placedOrder.delivery_address && (
+              <p className="mt-4 text-sm text-stone-600">
+                Deliver to: {placedOrder.delivery_address.address_line1}, {placedOrder.delivery_address.address_line2}, {placedOrder.delivery_address.city} {placedOrder.delivery_address.postal_code}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <a href="/account" className="rounded-xl border px-4 py-2 font-bold">View My Orders</a>
+              <a href={`/account?track=${placedOrder.confirmation_id}`} className="rounded-xl border px-4 py-2 font-bold">Track Order</a>
+              <a href="/restaurants" className="rounded-xl bg-orange-600 px-4 py-2 font-bold text-white">Continue Shopping</a>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

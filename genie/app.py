@@ -3,10 +3,11 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from google import genai
+from google.genai import types
 
 # Load environment variables
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +25,46 @@ if not API_KEY:
 client = genai.Client(api_key=API_KEY)
 
 router = APIRouter(prefix="/genie", tags=["Genie AI"])
+
+
+@router.post("/stt")
+async def speech_to_text(audio: UploadFile = File(...)):
+    if audio.content_type not in {
+        "audio/webm",
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/x-wav",
+    }:
+        raise HTTPException(status_code=415, detail="Unsupported audio format")
+
+    audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="No audio data received")
+    if len(audio_bytes) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio exceeds 15 MB")
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(
+                    data=audio_bytes,
+                    mime_type=audio.content_type.split(";")[0],
+                ),
+                "Transcribe the spoken audio exactly. Return only the transcript; "
+                "if there is no speech, return an empty string.",
+            ],
+        )
+        transcript = (response.text or "").strip()
+        return {"transcript": transcript}
+    except Exception as error:
+        print("Genie speech-to-text error:", error)
+        raise HTTPException(
+            status_code=502,
+            detail="Speech-to-text could not process the audio.",
+        )
 
 
 class ChatRequest(BaseModel):

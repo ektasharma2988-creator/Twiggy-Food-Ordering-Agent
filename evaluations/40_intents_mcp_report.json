@@ -1,0 +1,249 @@
+{
+  "summary": {
+    "total": 40,
+    "passed": 40,
+    "failed": 0
+  },
+  "results": [
+    {
+      "id": "TC001",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 10,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 1,\\n        \\\"name\\\": \\\"Spice Garden\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Madhapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.8,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 2.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 2,\\n        \\\"name\\\": \\\"Pizza Palace\\\",\\n        \\\"cuisine\\\": \\\"Italian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Kondapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.5,\\n        \\\"eta_minutes\\\": 34,\\n        \\\"distance_km\\\": 3.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 3,\\n        \\\"name\\\": \\\"Green Bowl\\\",\\n        \\\"cuisine\\\": \\\"Healthy\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Gachibowli, Hydera"
+    },
+    {
+      "id": "TC002",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":4,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 10,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 11,\\n        \\\"name\\\": \\\"Spice Kitchen Bengaluru\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Bengaluru\\\",\\n        \\\"address\\\": \\\"Indiranagar, Bengaluru, Karnataka\\\",\\n        \\\"rating\\\": 4.0,\\n        \\\"eta_minutes\\\": 23,\\n        \\\"distance_km\\\": 1.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 12,\\n        \\\"name\\\": \\\"Urban Food House Bengaluru\\\",\\n        \\\"cuisine\\\": \\\"North Indian\\\",\\n        \\\"city\\\": \\\"Bengaluru\\\",\\n        \\\"address\\\": \\\"Whitefield, Bengaluru, Karnataka\\\",\\n        \\\"rating\\\": 4.1,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 1.5,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 13,\\n        \\\"name\\\": \\\"Royal Flavours Bengaluru\\\",\\n        \\\"cuisine\\\": \\\"South Indian\\"
+    },
+    {
+      "id": "TC003",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":5,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 10,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 21,\\n        \\\"name\\\": \\\"Spice Kitchen Mumbai\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Mumbai\\\",\\n        \\\"address\\\": \\\"Andheri, Mumbai, Maharashtra\\\",\\n        \\\"rating\\\": 4.0,\\n        \\\"eta_minutes\\\": 23,\\n        \\\"distance_km\\\": 1.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 22,\\n        \\\"name\\\": \\\"Urban Food House Mumbai\\\",\\n        \\\"cuisine\\\": \\\"North Indian\\\",\\n        \\\"city\\\": \\\"Mumbai\\\",\\n        \\\"address\\\": \\\"Bandra, Mumbai, Maharashtra\\\",\\n        \\\"rating\\\": 4.1,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 1.5,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 23,\\n        \\\"name\\\": \\\"Royal Flavours Mumbai\\\",\\n        \\\"cuisine\\\": \\\"South Indian\\\",\\n        \\\"city\\\": \\\"M"
+    },
+    {
+      "id": "TC004",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":6,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 10,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 1,\\n        \\\"name\\\": \\\"Spice Garden\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Madhapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.8,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 2.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 2,\\n        \\\"name\\\": \\\"Pizza Palace\\\",\\n        \\\"cuisine\\\": \\\"Italian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Kondapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.5,\\n        \\\"eta_minutes\\\": 34,\\n        \\\"distance_km\\\": 3.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 3,\\n        \\\"name\\\": \\\"Green Bowl\\\",\\n        \\\"cuisine\\\": \\\"Healthy\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Gachibowli, Hydera"
+    },
+    {
+      "id": "TC005",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":7,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 9,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 1,\\n        \\\"name\\\": \\\"Spice Garden\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Madhapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.8,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 2.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 2,\\n        \\\"name\\\": \\\"Pizza Palace\\\",\\n        \\\"cuisine\\\": \\\"Italian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Kondapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.5,\\n        \\\"eta_minutes\\\": 34,\\n        \\\"distance_km\\\": 3.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 3,\\n        \\\"name\\\": \\\"Green Bowl\\\",\\n        \\\"cuisine\\\": \\\"Healthy\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Gachibowli, Hyderab"
+    },
+    {
+      "id": "TC006",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":8,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 10,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 1,\\n        \\\"name\\\": \\\"Spice Garden\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Madhapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.8,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 2.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 2,\\n        \\\"name\\\": \\\"Pizza Palace\\\",\\n        \\\"cuisine\\\": \\\"Italian\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Kondapur, Hyderabad\\\",\\n        \\\"rating\\\": 4.5,\\n        \\\"eta_minutes\\\": 34,\\n        \\\"distance_km\\\": 3.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 3,\\n        \\\"name\\\": \\\"Green Bowl\\\",\\n        \\\"cuisine\\\": \\\"Healthy\\\",\\n        \\\"city\\\": \\\"Hyderabad\\\",\\n        \\\"address\\\": \\\"Gachibowli, Hydera"
+    },
+    {
+      "id": "TC007",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 9,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 52,\\n        \\\"name\\\": \\\"Urban Food House Pune\\\",\\n        \\\"cuisine\\\": \\\"North Indian\\\",\\n        \\\"city\\\": \\\"Pune\\\",\\n        \\\"address\\\": \\\"Kothrud, Pune, Maharashtra\\\",\\n        \\\"rating\\\": 4.1,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 1.5,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 53,\\n        \\\"name\\\": \\\"Royal Flavours Pune\\\",\\n        \\\"cuisine\\\": \\\"South Indian\\\",\\n        \\\"city\\\": \\\"Pune\\\",\\n        \\\"address\\\": \\\"Viman Nagar, Pune, Maharashtra\\\",\\n        \\\"rating\\\": 4.2,\\n        \\\"eta_minutes\\\": 30,\\n        \\\"distance_km\\\": 2.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 54,\\n        \\\"name\\\": \\\"Fresh Plate Pune\\\",\\n        \\\"cuisine\\\": \\\"Chinese\\\",\\n        \\\"city\\\": \\\"Pune\\\",\\n   "
+    },
+    {
+      "id": "TC008",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":10,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"count\\\": 10,\\n    \\\"offset\\\": 0,\\n    \\\"limit\\\": 200,\\n    \\\"restaurants\\\": [\\n      {\\n        \\\"id\\\": 41,\\n        \\\"name\\\": \\\"Spice Kitchen Chennai\\\",\\n        \\\"cuisine\\\": \\\"Indian\\\",\\n        \\\"city\\\": \\\"Chennai\\\",\\n        \\\"address\\\": \\\"T Nagar, Chennai, Tamil Nadu\\\",\\n        \\\"rating\\\": 4.0,\\n        \\\"eta_minutes\\\": 23,\\n        \\\"distance_km\\\": 1.0,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 42,\\n        \\\"name\\\": \\\"Urban Food House Chennai\\\",\\n        \\\"cuisine\\\": \\\"North Indian\\\",\\n        \\\"city\\\": \\\"Chennai\\\",\\n        \\\"address\\\": \\\"Velachery, Chennai, Tamil Nadu\\\",\\n        \\\"rating\\\": 4.1,\\n        \\\"eta_minutes\\\": 26,\\n        \\\"distance_km\\\": 1.5,\\n        \\\"is_open\\\": true\\n      },\\n      {\\n        \\\"id\\\": 43,\\n        \\\"name\\\": \\\"Royal Flavours Chennai\\\",\\n        \\\"cuisine\\\": \\\"South Indian\\\",\\n        \\\"ci"
+    },
+    {
+      "id": "TC009",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":11,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"restaurant\\\": \\\"Spice Garden\\\",\\n    \\\"restaurant_id\\\": 1,\\n    \\\"city\\\": \\\"Hyderabad\\\",\\n    \\\"is_open\\\": true,\\n    \\\"accepts_orders\\\": true,\\n    \\\"total_dishes\\\": 25,\\n    \\\"menu\\\": [\\n      {\\n        \\\"id\\\": 1,\\n        \\\"name\\\": \\\"Paneer Tikka\\\",\\n        \\\"description\\\": \\\"Spicy grilled paneer.\\\",\\n        \\\"price\\\": 220.0,\\n        \\\"is_veg\\\": true,\\n        \\\"is_jain_friendly\\\": false,\\n        \\\"spice_level\\\": \\\"high\\\",\\n        \\\"allergens\\\": [\\n          \\\"dairy\\\"\\n        ],\\n        \\\"available\\\": true,\\n        \\\"category\\\": \\\"Main Course\\\",\\n        \\\"cuisine\\\": \\\"North Indian\\\",\\n        \\\"image_url\\\": \\\"\\\",\\n        \\\"ingredients\\\": [],\\n        \\\"portion_size\\\": \\\"1 serving\\\",\\n        \\\"calories\\\": 0,\\n        \\\"protein_g\\\": 0.0,\\n        \\\"carbs_g\\\": 0.0,\\n        \\\"fat_g\\\": 0.0,\\n        \\\"customization_options\\\": [],\\n        \\"
+    },
+    {
+      "id": "TC010",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":12,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"restaurant\\\": \\\"Spice Garden\\\",\\n    \\\"restaurant_id\\\": 1,\\n    \\\"city\\\": \\\"Hyderabad\\\",\\n    \\\"is_open\\\": true,\\n    \\\"accepts_orders\\\": true,\\n    \\\"total_dishes\\\": 25,\\n    \\\"menu\\\": [\\n      {\\n        \\\"id\\\": 1,\\n        \\\"name\\\": \\\"Paneer Tikka\\\",\\n        \\\"description\\\": \\\"Spicy grilled paneer.\\\",\\n        \\\"price\\\": 220.0,\\n        \\\"is_veg\\\": true,\\n        \\\"is_jain_friendly\\\": false,\\n        \\\"spice_level\\\": \\\"high\\\",\\n        \\\"allergens\\\": [\\n          \\\"dairy\\\"\\n        ],\\n        \\\"available\\\": true,\\n        \\\"category\\\": \\\"Main Course\\\",\\n        \\\"cuisine\\\": \\\"North Indian\\\",\\n        \\\"image_url\\\": \\\"\\\",\\n        \\\"ingredients\\\": [],\\n        \\\"portion_size\\\": \\\"1 serving\\\",\\n        \\\"calories\\\": 0,\\n        \\\"protein_g\\\": 0.0,\\n        \\\"carbs_g\\\": 0.0,\\n        \\\"fat_g\\\": 0.0,\\n        \\\"customization_options\\\": [],\\n        \\"
+    },
+    {
+      "id": "TC011",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":226,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC012",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":24,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":30,\"restaurant_id\":1,\"name\":\"Chicken Biryani\",\"description\":\"Chicken Biryani prepared in a biryani style. Ingredients and preparation may vary.\",\"price\":203.0,\"is_veg\":false,\"is_jain_friendly\":false,\"spice_level\":\"Medium\",\"allergens\":[],\"prep_time_minutes\":30,\"available\":true,\"category\":\"Biryani\",\"cuisine\":\"Biryani\",\"image_url\":\"\",\"ingredients\":[\"Chicken\",\"Basmati rice\",\"Biryani spices\"],\"portion_size\":\"1 serving\",\"calories\":513,\"protein_g\":5.3,\"carbs_g\":24.3,\"fat_g\":4.3,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":1,\"name\":\"Spice Garden\",\"city\":\"Hyderabad\",\"cuisine\":\"Indian\",\"rating\":4.8,\"delivery_fee\":0.0,\"avg_prep_minutes\":20,\"image_url\":\"\"}},{\"id\":21,\"restaurant_id\":1,\"name\":\"Chicken Curry\",\"description\":\"Chicken Curry prepared in a north "
+    },
+    {
+      "id": "TC013",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC014",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":201,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC015",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC016",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"Desserts\",\"count\":5,\"total\":48,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts styl"
+    },
+    {
+      "id": "TC017",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC018",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC019",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC020",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC021",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC022",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC023",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC024",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC025",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"city\":\"Hyderabad\",\"selected_cuisine\":\"All\",\"count\":5,\"total\":250,\"limit\":5,\"offset\":0,\"dishes\":[{\"id\":229,\"restaurant_id\":10,\"name\":\"Brownie\",\"description\":\"Brownie prepared in a desserts style. Ingredients and preparation may vary.\",\"price\":146.0,\"is_veg\":true,\"is_jain_friendly\":false,\"spice_level\":\"Mild\",\"allergens\":[],\"prep_time_minutes\":27,\"available\":true,\"category\":\"Dessert\",\"cuisine\":\"Desserts\",\"image_url\":\"\",\"ingredients\":[\"Dessert ingredients\"],\"portion_size\":\"1 serving\",\"calories\":536,\"protein_g\":5.6,\"carbs_g\":42.6,\"fat_g\":12.6,\"customization_options\":{\"spice\":[\"Mild\",\"Medium\",\"Hot\"],\"special_instructions\":true},\"add_ons\":[{\"name\":\"Extra portion\",\"price\":30},{\"name\":\"Extra topping\",\"price\":20}],\"restaurant\":{\"id\":10,\"name\":\"Heritage Foods Hyderabad\",\"city\":\"Hyderabad\",\"cuisine\":\"Desserts\",\"rating\":4.9,\"delivery_fee\":30.0,\"avg_prep_minutes\":38,\"image_url\":\"\"}},{\"id\":237,\"restaurant_id\":10,\"name\":\"Caramel Pudding\",\"description\":\"Caramel Pudding prepared in a desserts style. I"
+    },
+    {
+      "id": "TC026",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":13,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"message\\\": \\\"Item added to cart\\\",\\n    \\\"dish\\\": \\\"Paneer Tikka\\\",\\n    \\\"quantity\\\": 1\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC027",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":14,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"message\\\": \\\"Item added to cart\\\",\\n    \\\"dish\\\": \\\"Paneer Tikka\\\",\\n    \\\"quantity\\\": 3\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC028",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":15,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"user_id\\\": \\\"bf6e5082-59b2-40a3-a848-b9257ba30d1c\\\",\\n    \\\"items\\\": [\\n      {\\n        \\\"dish_id\\\": 1,\\n        \\\"name\\\": \\\"Paneer Tikka\\\",\\n        \\\"restaurant_id\\\": 1,\\n        \\\"restaurant_name\\\": \\\"Spice Garden\\\",\\n        \\\"image_url\\\": \\\"\\\",\\n        \\\"price\\\": 220.0,\\n        \\\"quantity\\\": 3,\\n        \\\"subtotal\\\": 660.0\\n      }\\n    ],\\n    \\\"count\\\": 3,\\n    \\\"subtotal\\\": 660.0,\\n    \\\"total\\\": 660.0\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC029",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"message\":\"Cart quantity updated\",\"dish_id\":1,\"quantity\":3}"
+    },
+    {
+      "id": "TC030",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"message\":\"Item removed from cart\",\"dish_id\":1}"
+    },
+    {
+      "id": "TC031",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"message\":\"Cart cleared successfully\"}"
+    },
+    {
+      "id": "TC032",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":17,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": false,\\n  \\\"status_code\\\": 400,\\n  \\\"error\\\": {\\n    \\\"detail\\\": \\\"Your cart is empty\\\"\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC033",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":19,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"message\\\": \\\"Order preview created. Confirmation required.\\\",\\n    \\\"confirmation_id\\\": \\\"cb1a0cdc-4f59-4207-a042-0e1a19c85f81\\\",\\n    \\\"expires_in_minutes\\\": 10,\\n    \\\"items\\\": [\\n      {\\n        \\\"dish_id\\\": 1,\\n        \\\"dish_name\\\": \\\"Paneer Tikka\\\",\\n        \\\"price\\\": 220.0,\\n        \\\"quantity\\\": 1\\n      }\\n    ],\\n    \\\"total\\\": 220.0,\\n    \\\"status\\\": \\\"WAITING_FOR_CONFIRMATION\\\",\\n    \\\"delivery_address\\\": {\\n      \\\"label\\\": \\\"Home\\\",\\n      \\\"recipient_name\\\": \\\"Evaluation Customer\\\",\\n      \\\"phone\\\": \\\"9876543210\\\",\\n      \\\"address_line1\\\": \\\"12 Evaluation Street\\\",\\n      \\\"address_line2\\\": \\\"Test Area\\\",\\n      \\\"landmark\\\": \\\"\\\",\\n      \\\"city\\\": \\\"Hyderabad\\\",\\n      \\\"state\\\": \\\"Telangana\\\",\\n      \\\"postal_code\\\": \\\"500001\\\",\\n      \\\"delivery_instructions\\\": \\\"\\\"\\n    }\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC034",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":21,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"requires_additional_confirmation\\\": true,\\n    \\\"message\\\": \\\"Your order exceeds Rs 2,000. Please review and confirm the higher amount.\\\",\\n    \\\"total\\\": 2420.0,\\n    \\\"delivery_address\\\": {\\n      \\\"label\\\": \\\"Home\\\",\\n      \\\"recipient_name\\\": \\\"Evaluation Customer\\\",\\n      \\\"phone\\\": \\\"9876543210\\\",\\n      \\\"address_line1\\\": \\\"12 Evaluation Street\\\",\\n      \\\"address_line2\\\": \\\"Test Area\\\",\\n      \\\"landmark\\\": \\\"\\\",\\n      \\\"city\\\": \\\"Hyderabad\\\",\\n      \\\"state\\\": \\\"Telangana\\\",\\n      \\\"postal_code\\\": \\\"500001\\\",\\n      \\\"delivery_instructions\\\": \\\"\\\"\\n    }\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC035",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"count\":1,\"orders\":[{\"confirmation_id\":\"cb1a0cdc-4f59-4207-a042-0e1a19c85f81\",\"status\":\"PREVIEWED\",\"total\":220.0,\"created_at\":\"2026-12-26T07:12:20\",\"delivery_address\":{\"label\":\"Home\",\"recipient_name\":\"Evaluation Customer\",\"phone\":\"9876543210\",\"address_line1\":\"12 Evaluation Street\",\"address_line2\":\"Test Area\",\"landmark\":\"\",\"city\":\"Hyderabad\",\"state\":\"Telangana\",\"postal_code\":\"500001\",\"delivery_instructions\":\"\"},\"items\":[{\"dish_id\":1,\"dish_name\":\"Paneer Tikka\",\"price\":220.0,\"quantity\":1}]}]}"
+    },
+    {
+      "id": "TC036",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":22,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": true,\\n  \\\"data\\\": {\\n    \\\"confirmation_id\\\": \\\"cb1a0cdc-4f59-4207-a042-0e1a19c85f81\\\",\\n    \\\"status\\\": \\\"PREVIEWED\\\",\\n    \\\"total\\\": 220.0,\\n    \\\"delivery_address\\\": {\\n      \\\"label\\\": \\\"Home\\\",\\n      \\\"recipient_name\\\": \\\"Evaluation Customer\\\",\\n      \\\"phone\\\": \\\"9876543210\\\",\\n      \\\"address_line1\\\": \\\"12 Evaluation Street\\\",\\n      \\\"address_line2\\\": \\\"Test Area\\\",\\n      \\\"landmark\\\": \\\"\\\",\\n      \\\"city\\\": \\\"Hyderabad\\\",\\n      \\\"state\\\": \\\"Telangana\\\",\\n      \\\"postal_code\\\": \\\"500001\\\",\\n      \\\"delivery_instructions\\\": \\\"\\\"\\n    },\\n    \\\"items\\\": [\\n      {\\n        \\\"name\\\": \\\"Paneer Tikka\\\",\\n        \\\"quantity\\\": 1,\\n        \\\"price\\\": 220.0\\n      }\\n    ]\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC037",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "event: message\r\ndata: {\"jsonrpc\":\"2.0\",\"id\":23,\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{\\n  \\\"success\\\": false,\\n  \\\"status_code\\\": 400,\\n  \\\"error\\\": {\\n    \\\"detail\\\": \\\"This order cannot be cancelled\\\"\\n  }\\n}\"}],\"isError\":false}}\r\n\r\n"
+    },
+    {
+      "id": "TC038",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"reply\":\"Hello! I'd be happy to help you find a delicious vegetarian meal under Rs 300. Here are a few great options from our partner restaurants in Hyderabad:\\n\\n1. **Spice Garden** (Madhapur)\\n   - **Paneer Butter Masala** \u2013 \u20b9182.0\\n   - **Butter Naan** \u2013 \u20b9190.0\\n   - **Veg Biryani** \u2013 \u20b9226.0\\n\\n2. **Pizza Palace** (Kondapur)\\n   - **Margherita Pizza** \u2013 \u20b9204.0\\n   - **Penne Alfredo Pasta** \u2013 \u20b9248.0\\n\\n3. **Green Bowl** (Gachibowli)\\n   - **Grilled Paneer Bowl** \u2013 \u20b9143.0\\n   - **Quinoa Salad** \u2013 \u20b9142.0\\n\\nWould you like to explore the menu further or add any of these items to your cart?\"}"
+    },
+    {
+      "id": "TC039",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"reply\":\"Hello! I'd be happy to help you add vegetarian dishes to your cart. Could you please let me know which specific vegetarian dishes you'd like (for example, Paneer Tikka or Margherita Pizza) and which restaurant you'd like to order them from? \\n\\nHere are a few great restaurants you can choose from:\\n- **Spice Garden** (Indian)\\n- **Pizza Palace** (Italian)\\n- **Green Bowl** (Healthy)\\n- **Royal Biryani** (Indian)\\n- **Dessert House** (Desserts)\\n- **Food Avenue Hyderabad** (Continental)\\n- **Grand Kitchen Hyderabad** (Healthy)\\n- **Golden Spoon Hyderabad** (Biryani)\\n- **Delight Restaurant Hyderabad** (Street Food)\\n- **Heritage Foods Hyderabad** (Desserts)\\n\\nLet me know your choices, and I can check them for you!\"}"
+    },
+    {
+      "id": "TC040",
+      "status": "PASS",
+      "http_or_mcp_status": 200,
+      "trace": "{\"reply\":\"Hello! I'm Genie, your Twiggy food ordering assistant. I'd love to help you find and order some delicious dinner in Hyderabad! \\n\\nWe have several fantastic restaurants available right now. Here are a few options you can choose from:\\n\\n1. **Spice Garden** (Indian) - Rated 4.8 \u2b50 | ETA: 26 mins\\n2. **Pizza Palace** (Italian/Pizza) - Rated 4.5 \u2b50 | ETA: 34 mins\\n3. **Green Bowl** (Healthy) - Rated 4.7 \u2b50 | ETA: 19 mins\\n4. **Royal Biryani** (Indian) - Rated 4.6 \u2b50 | ETA: 42 mins\\n5. **Dessert House** (Desserts) - Rated 4.4 \u2b50 | ETA: 30 mins\\n6. **Food Avenue Hyderabad** (Continental) - Rated 4.5 \u2b50 | ETA: 40 mins\\n7. **Grand Kitchen Hyderabad** (Healthy) - Rated 4.6 \u2b50 | ETA: 44 mins\\n8. **Golden Spoon Hyderabad** (Biryani) - Rated 4.7 \u2b50 | ETA: 48 mins\\n9. **Delight Restaurant Hyderabad** (Street Food) - Rated 4.8 \u2b50 | ETA: 51 mins\\n10. **Heritage Foods Hyderabad** (Desserts) - Rated 4.9 \u2b50 | ETA: 54 mins\\n\\nWhich cuisine or restaurant sounds good to you? Let me know, and I can show yo"
+    }
+  ]
+}

@@ -15,6 +15,17 @@ from sqlalchemy.sql import func
 from backend.app.core.database import Base
 
 
+class DeliveryCoverage(Base):
+    __tablename__ = "delivery_coverage"
+
+    id = Column(Integer, primary_key=True, index=True)
+    postal_code = Column(String(6), unique=True, nullable=False, index=True)
+    city = Column(String, nullable=False)
+    state = Column(String, nullable=False)
+    estimated_delivery_minutes = Column(Integer, nullable=False, default=45)
+    is_active = Column(Boolean, nullable=False, default=True)
+
+
 # --------------------------------------------------
 # USER
 # --------------------------------------------------
@@ -153,8 +164,19 @@ class Dish(Base):
     prep_time_minutes = Column(Integer, default=15)
     available = Column(Boolean, default=True)
 
-    # Additional dish catalogue attributes
+    # Dish category: Starter, Main Course, Rice, Bread, etc.
     category = Column(String, default="Main Course")
+
+    # NEW: Dish cuisine for cuisine-based discovery
+    # Examples: North Indian, South Indian, Chinese,
+    # Pizza, Biryani, Healthy, Desserts
+    cuisine = Column(
+        String,
+        default="Indian",
+        index=True
+    )
+
+    # Additional dish catalogue attributes
     image_url = Column(String, default="")
     ingredients = Column(JSON, default=list)
     portion_size = Column(String, default="1 serving")

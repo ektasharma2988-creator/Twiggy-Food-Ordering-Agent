@@ -19,6 +19,7 @@ MIGRATIONS = {
     },
     "dishes": {
         "category": "VARCHAR DEFAULT 'Main Course'",
+        "cuisine": "VARCHAR DEFAULT 'Indian'",
         "image_url": "VARCHAR DEFAULT ''",
         "ingredients": "JSON DEFAULT '[]'",
         "portion_size": "VARCHAR DEFAULT '1 serving'",

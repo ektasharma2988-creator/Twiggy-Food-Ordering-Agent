@@ -35,7 +35,11 @@ class TestSampleTestCases(unittest.TestCase):
             "id",
             "category",
             "input",
-            "expected_output"
+            "expected_output",
+            "required_parameters",
+            "expected_tool_backend_operation",
+            "actual_output",
+            "status",
         }
 
         for case in self.test_cases:
@@ -51,6 +55,13 @@ class TestSampleTestCases(unittest.TestCase):
                 self.assertTrue(case["category"].strip())
                 self.assertTrue(case["input"].strip())
                 self.assertTrue(case["expected_output"].strip())
+                self.assertIsInstance(case["required_parameters"], dict)
+                self.assertTrue(case["expected_tool_backend_operation"].strip())
+                self.assertTrue(case["actual_output"].strip())
+                self.assertIn(
+                    case["status"],
+                    {"PASS", "FAIL", "NOT_TESTED", "BLOCKED"},
+                )
 
     def test_test_id_sequence(self):
         expected_ids = [
