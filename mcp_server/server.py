@@ -11,11 +11,16 @@ load_dotenv(os.path.join(PROJECT_ROOT, ".env"))
 
 API_BASE_URL = os.getenv(
     "TWIGGY_API_URL",
-    "http://127.0.0.1:8010"
+    "http://127.0.0.1:8012"
 ).rstrip("/")
 ACCESS_TOKEN = os.getenv("TWIGGY_ACCESS_TOKEN", "")
 
-mcp = FastMCP("Twiggy Food Ordering MCP Server")
+# FastMCP only accepts localhost Host headers when its host is left at the
+# default, which makes a deployed server answer 421. Pass the real bind host.
+MCP_HOST = os.getenv("MCP_HOST", "127.0.0.1")
+MCP_PORT = int(os.getenv("MCP_PORT") or os.getenv("PORT") or "8011")
+
+mcp = FastMCP("Twiggy Food Ordering MCP Server", host=MCP_HOST, port=MCP_PORT)
 
 
 def request_bearer(ctx: Context | None):
@@ -287,9 +292,6 @@ if __name__ == "__main__":
     if transport == "streamable-http":
         import uvicorn
 
-        host = os.getenv("MCP_HOST", "127.0.0.1")
-        port = int(os.getenv("MCP_PORT", "8011"))
-
         async def authorized_mcp(scope, receive, send):
             if scope["type"] == "http":
                 headers = {key.lower(): value for key, value in scope.get("headers", [])}
@@ -324,6 +326,6 @@ if __name__ == "__main__":
             await app(scope, receive, send)
 
         app = mcp.streamable_http_app()
-        uvicorn.run(authorized_mcp, host=host, port=port)
+        uvicorn.run(authorized_mcp, host=MCP_HOST, port=MCP_PORT)
     else:
         mcp.run(transport=transport)

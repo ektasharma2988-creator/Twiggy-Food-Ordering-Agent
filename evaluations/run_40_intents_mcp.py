@@ -1,9 +1,10 @@
 import json
+import os
 import re
 import requests
 
-BACKEND = "http://127.0.0.1:8010"
-MCP = "http://127.0.0.1:8011/mcp"
+BACKEND = os.getenv("TWIGGY_API_URL", "http://127.0.0.1:8012")
+MCP = os.getenv("TWIGGY_MCP_URL", "http://127.0.0.1:8011/mcp")
 DATASET = "backend/app/tests/sample_test_cases.json"
 
 

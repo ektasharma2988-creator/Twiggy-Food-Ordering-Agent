@@ -12,6 +12,12 @@ DATABASE_URL = os.getenv(
     "sqlite:///./twiggy.db"
 )
 
+# Hosts such as Render and Railway hand out postgres:// URLs. Point them at
+# the installed psycopg (v3) driver.
+for _prefix in ("postgres://", "postgresql://"):
+    if DATABASE_URL.startswith(_prefix):
+        DATABASE_URL = "postgresql+psycopg://" + DATABASE_URL[len(_prefix):]
+
 connect_args = {}
 
 if DATABASE_URL.startswith("sqlite"):

@@ -10,6 +10,8 @@ from backend.app.models import entities
 from backend.app.core.database import init_db, SessionLocal
 from backend.app.models.entities import DeliveryCoverage
 from backend.app.services.seed import seed_data
+from backend.app.services.bootstrap_catalogue import bootstrap_catalogue
+from backend.app.services.regional_menus import apply_regional_menus
 import os
 import json
 from pathlib import Path
@@ -32,6 +34,9 @@ async def lifespan(app: FastAPI):
 
     init_db()
     seed_data()
+    if os.getenv("SEED_FULL_CATALOGUE", "true").lower() != "false":
+        bootstrap_catalogue()
+    apply_regional_menus()
     db = SessionLocal()
     try:
         if db.query(DeliveryCoverage).count() == 0:

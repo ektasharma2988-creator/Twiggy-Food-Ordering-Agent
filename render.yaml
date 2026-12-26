@@ -1,17 +1,45 @@
+# Render blueprint: API, MCP server and static frontend.
 services:
   - type: web
     name: twiggy-api
     runtime: python
     buildCommand: pip install -r backend/requirements.txt
     startCommand: python -m uvicorn backend.app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
-      - key: DATABASE_URL
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: DATABASE_URL      # Postgres URL; SQLite is wiped on each redeploy
         sync: false
       - key: JWT_SECRET_KEY
         generateValue: true
-      - key: TWIGGY_API_URL
+      - key: CORS_ORIGINS      # https://<frontend>.onrender.com
         sync: false
-      - key: CORS_ORIGINS
+      - key: GEMINI_API_KEY    # optional
         sync: false
-      - key: GEMINI_API_KEY
+
+  - type: web
+    name: twiggy-mcp
+    runtime: python
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: python mcp_server/server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: MCP_HOST
+        value: 0.0.0.0
+      - key: TWIGGY_API_URL    # https://<api>.onrender.com
         sync: false
+
+  - type: web
+    name: twiggy-web
+    runtime: static
+    buildCommand: cd frontend && npm ci && npm run build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: VITE_API_BASE_URL # https://<api>.onrender.com
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

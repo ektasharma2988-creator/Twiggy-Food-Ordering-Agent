@@ -82,3 +82,16 @@ Judges will not see MCP tools by opening `/mcp` in a normal browser. It is not a
 - `frontend/.env.example`
 
 These are templates; hosted platform values and public URLs must be supplied.
+
+## 6. Before going live
+
+- Use a Postgres `DATABASE_URL`, or mount a persistent disk for SQLite. Otherwise accounts and orders are lost on redeploy.
+- Set `CORS_ORIGINS` to the frontend URL, without a trailing slash.
+- Set `VITE_API_BASE_URL` before building the frontend; it is baked into the build.
+- A new database is filled with 120 restaurants and 3,000 sample dishes on first start.
+- `POST /api/eval/token` and `POST /genie/chat` need no login. Protect or remove them for a real public service.
+- Payments are not integrated: placing an order only records it.
+
+## 7. Regional menus
+
+Menus come from `backend/app/data/regional_menus.txt`. On first start they replace the dishes of an untouched sample catalogue (SQLite is backed up first; affected cart items are removed and unconfirmed previews expire). Dish details are illustrative sample data.
