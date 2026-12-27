@@ -35,6 +35,11 @@ class CityTests(unittest.TestCase):
         self.assertEqual(city_mentioned("any pizza in bombay?"), "Mumbai")
         self.assertEqual(city_mentioned("show Delhi NCR restaurants"), "Delhi NCR")
 
+    def test_unserved_city_is_not_replaced(self):
+        self.assertEqual(chat_city("veg food in Nagpur", Customer()), "Nagpur")
+        self.assertEqual(chat_city("any dosa near vizag?", Customer()), "Visakhapatnam")
+        self.assertEqual(chat_city("I want Mysore Pak", Customer()), "Pune")
+
     def test_unknown_city(self):
         self.assertIsNone(normalize_city("Nagpur"))
 

@@ -17,6 +17,27 @@ ALIASES = {
     "cochin": "Kochi",
 }
 
+# Places people ask about where Twiggy has no restaurants. Genie says so
+# instead of quietly answering for a different city.
+UNSERVED = {
+    **{name.lower(): name for name in (
+        "Surat", "Nagpur", "Indore", "Bhopal", "Thiruvananthapuram",
+        "Visakhapatnam", "Vijayawada", "Nizamabad", "Warangal", "Gurugram",
+        "Noida", "Patna", "Ranchi", "Raipur", "Dehradun", "Mysuru",
+        "Coimbatore", "Mangalore", "Amritsar", "Jodhpur", "Udaipur",
+        "Vadodara", "Nashik", "Aurangabad", "Guwahati", "Srinagar",
+        "Jammu", "Agra", "Varanasi",
+    )},
+    "trivandrum": "Thiruvananthapuram",
+    "vizag": "Visakhapatnam",
+    "gurgaon": "Gurugram",
+    "mysore": "Mysuru",
+    "mangaluru": "Mangalore",
+    "baroda": "Vadodara",
+    "chhatrapati sambhajinagar": "Aurangabad",
+    "banaras": "Varanasi",
+}
+
 _NAMES = {**{city.lower(): city for city in SUPPORTED_CITIES}, **ALIASES}
 _CITY_PATTERN = re.compile(
     r"\b(" + "|".join(sorted(map(re.escape, _NAMES), key=len, reverse=True)) + r")\b",
@@ -32,8 +53,19 @@ def normalize_city(value: str) -> str | None:
     return _NAMES.get(" ".join((value or "").split()).lower())
 
 
+_UNSERVED_PATTERN = re.compile(
+    r"\b(?:in|at|from|near|to)\s+(" + "|".join(map(re.escape, UNSERVED)) + r")\b",
+    re.IGNORECASE,
+)
+
+
 def city_mentioned(message: str) -> str | None:
-    """The last supported city a message refers to as a place."""
+    """The last city a message refers to as a place.
+
+    A supported city counts unless it is part of a dish name. An unserved one
+    counts only after a word like "in", so "Mysore Pak" stays a sweet.
+    """
+    unserved = _UNSERVED_PATTERN.findall(message or "")
     found = None
     for match in _CITY_PATTERN.finditer(message or ""):
         is_dish_name = _DISH_WORDS.match(message, match.end()) and not _PLACE_WORDS.search(
@@ -41,4 +73,6 @@ def city_mentioned(message: str) -> str | None:
         )
         if not is_dish_name:
             found = _NAMES[match.group(1).lower()]
+    if found is None and unserved:
+        return UNSERVED[unserved[-1].lower()]
     return found

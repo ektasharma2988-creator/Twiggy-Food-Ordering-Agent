@@ -21,7 +21,7 @@ API_KEY = os.getenv("GEMINI_API_KEY")
 API_BASE_URL = (
     os.getenv("TWIGGY_API_URL")
     or f"http://127.0.0.1:{os.getenv('PORT', '8012')}"
-).rstrip("/")
+).strip().rstrip("/")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
 # Without a key the rest of Twiggy still runs; only Genie is switched off.
@@ -106,18 +106,28 @@ understand food prices and use Twiggy's ordering features.
 
 IMPORTANT DATA RULES:
 
-1. Use the restaurant and menu data provided in the context.
+1. Use only restaurant and menu data provided in the context.
 2. Never invent restaurant names, dishes, prices, ratings,
    delivery times or availability.
 3. Recommend only restaurants present in the supplied data.
-4. If information is missing, clearly say that it is unavailable.
-5. Do not claim that an item has been added to the cart
-   unless the backend confirms it.
-6. Never claim an order has been placed unless the backend
-   confirms it.
-7. Never place or cancel an order without explicit user
-   confirmation.
-8. Be friendly, concise and helpful.
+4. Always respect the requested city. Never offer restaurants
+   from a different city.
+5. If the requested city has no restaurants in the data, say
+   Twiggy has no restaurant data for that city.
+6. Respect cuisine preferences such as North Indian, South Indian
+   or Chinese, using the menu data.
+7. Respect vegetarian, non-vegetarian, Jain and allergen
+   preferences using the dish attributes.
+8. Respect the user's budget. Do not recommend dishes that
+   cost more than it.
+9. Never claim an item has been added to the cart unless the
+   backend confirms it.
+10. Never claim an order has been placed unless the backend
+    confirms it.
+11. Never place or cancel an order without explicit user
+    confirmation.
+12. If information is missing, say that it is unavailable.
+13. Be friendly, concise and helpful.
 """
 
 
@@ -131,7 +141,7 @@ def get_twiggy_data(city):
                 "city": city,
                 "min_rating": 0
             },
-            timeout=10
+            timeout=20
         )
 
         restaurant_response.raise_for_status()
@@ -144,7 +154,7 @@ def get_twiggy_data(city):
 
             menu_response = requests.get(
                 f"{API_BASE_URL}/api/restaurants/{restaurant_id}/menu",
-                timeout=10
+                timeout=20
             )
 
             menu_response.raise_for_status()
@@ -214,6 +224,9 @@ def genie_home():
 # Genie AI chat endpoint
 @router.post("/chat", response_model=ChatResponse)
 def chat(request: ChatRequest, user=Depends(get_optional_user)):
+
+    if not request.message.strip():
+        raise HTTPException(status_code=400, detail="Please enter a message.")
 
     gemini = require_client()
 
