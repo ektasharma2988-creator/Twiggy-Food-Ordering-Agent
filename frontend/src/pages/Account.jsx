@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../api'
+import { dietLabels } from '../diet'
 
 function Account({ user, onLogout, onUserChange }) {
   // Only accounts created before the city dropdown can have an unsupported city.
@@ -104,6 +105,13 @@ function Account({ user, onLogout, onUserChange }) {
               </select>
             )}
             {cityError && <p className="mt-2 text-sm text-red-700">{cityError}</p>}
+          </div>
+
+          <div className="rounded-xl bg-orange-50 p-5">
+            <p className="text-sm font-semibold text-stone-500">
+              Food preference
+            </p>
+            <p className="mt-1 text-lg font-bold">{dietLabels[user.diet]}</p>
           </div>
 
           <div className="rounded-xl bg-orange-50 p-5">

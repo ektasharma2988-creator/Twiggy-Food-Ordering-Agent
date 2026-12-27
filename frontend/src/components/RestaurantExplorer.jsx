@@ -1,13 +1,13 @@
 
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
+import { dietLabels } from '../diet'
 
 function RestaurantExplorer({
   city,
   search,
   selectedCategory,
   diet,
-  setDiet,
 }) {
   const [maxPrice, setMaxPrice] = useState('')
   const [minRating, setMinRating] = useState('0')
@@ -35,15 +35,6 @@ function RestaurantExplorer({
 
       if (search.trim()) {
         params.set('search', search.trim())
-      }
-
-      // Vegetarian and non-vegetarian filtering.
-      if (diet === 'veg') {
-        params.set('veg', 'true')
-      } else if (diet === 'nonveg') {
-        params.set('veg', 'false')
-      } else if (diet === 'jain') {
-        params.set('jain', 'true')
       }
 
       if (maxPrice !== '') {
@@ -84,25 +75,7 @@ function RestaurantExplorer({
   return (
     <section id="restaurants" className="pb-16">
       {/* FILTERS */}
-      <div className="mb-8 grid gap-4 card rounded-2xl bg-white p-5 sm:grid-cols-3">
-
-        {/* FOOD PREFERENCE */}
-        <div>
-          <label className="mb-2 block text-sm font-semibold">
-            Food Preference
-          </label>
-
-          <select
-            value={diet}
-            onChange={(event) => setDiet(event.target.value)}
-            className="w-full rounded-xl border p-3"
-          >
-            <option value="all">All Food</option>
-            <option value="veg">Vegetarian</option>
-            <option value="nonveg">Non-Vegetarian</option>
-            <option value="jain">Jain</option>
-          </select>
-        </div>
+      <div className="mb-8 grid gap-4 card rounded-2xl bg-white p-5 sm:grid-cols-2">
 
         {/* MAXIMUM PRICE */}
         <div>
@@ -143,6 +116,9 @@ function RestaurantExplorer({
       <div className="mb-5 flex items-center justify-between">
         <h3 className="text-xl font-bold">
           Restaurants in {city}
+          <span className="block text-sm font-semibold text-stone-600">
+            Food preference: {dietLabels[diet]}
+          </span>
         </h3>
 
         <span className="font-semibold text-orange-600">

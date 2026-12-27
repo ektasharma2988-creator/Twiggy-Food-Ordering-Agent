@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
+import { dietLabels } from '../diet'
 
 function RestaurantMenuModal({ restaurant, diet, onClose }) {
   const [menu, setMenu] = useState([])
@@ -43,7 +44,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
     }
   }, [restaurant.id])
 
-  // Apply the selected food preference to menu dishes.
+  // The backend has already removed dishes the saved preference rules out.
   const visibleMenu = menu.filter((dish) => {
     if (dish.available !== true) {
       return false
@@ -60,18 +61,6 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
       return false
     }
 
-    if (diet === 'veg') {
-      return dish.is_veg === true
-    }
-
-    if (diet === 'nonveg') {
-      return dish.is_veg === false
-    }
-
-    if (diet === 'jain') {
-      return dish.is_jain_friendly === true
-    }
-
     return true
   })
 
@@ -83,19 +72,6 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
   }
 
   async function handleAddToCart(dish) {
-    // Extra protection: do not add a dish that violates
-    // the currently selected food preference.
-    const matchesDiet =
-      diet === 'all' ||
-      (diet === 'veg' && dish.is_veg === true) ||
-      (diet === 'nonveg' && dish.is_veg === false) ||
-      (diet === 'jain' && dish.is_jain_friendly === true)
-
-    if (!matchesDiet) {
-      setMessage('This dish does not match your selected food preference.')
-      return
-    }
-
     if (!dish.available) {
       setMessage('Sorry, this dish is currently unavailable.')
       return
@@ -132,13 +108,6 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
     }
   }
 
-  const preferenceLabels = {
-    all: 'All Food',
-    veg: 'Vegetarian',
-    nonveg: 'Non-Vegetarian',
-    jain: 'Jain',
-  }
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
@@ -166,7 +135,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
             </p>
 
             <p className="mt-2 text-sm font-semibold text-orange-600">
-              Food preference: {preferenceLabels[diet] || 'All Food'}
+              Food preference: {dietLabels[diet]}
               {restaurant.category !== 'All' && ` · ${restaurant.category} only`}
             </p>
           </div>
@@ -205,7 +174,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
         {/* EMPTY MENU */}
         {!loading && !error && menu.length === 0 && (
           <p className="py-10 text-center text-stone-500">
-            No dishes are currently available.
+            No dishes here match your food preference.
           </p>
         )}
 
@@ -213,7 +182,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
         {!loading && !error && menu.length > 0 && visibleMenu.length === 0 && (
           <div className="rounded-2xl bg-orange-50 p-8 text-center">
             <p className="text-lg font-bold text-stone-800">
-              No {preferenceLabels[diet] || 'matching'} dishes available.
+              No matching dishes available.
             </p>
 
             <p className="mt-2 text-sm text-stone-500">

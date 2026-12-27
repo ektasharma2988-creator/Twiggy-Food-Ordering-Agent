@@ -11,6 +11,7 @@ from google.genai import types
 
 from backend.app.api.auth_routes import get_optional_user
 from backend.app.core.cities import city_mentioned, normalize_city
+from backend.app.core.diet import dish_allowed
 
 # Load environment variables
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -94,7 +95,7 @@ DEFAULT_CITY = "Hyderabad"
 
 def chat_city(message, user):
     """A city named in the message wins, then the customer's saved city."""
-    saved = normalize_city(user.city) if user else None
+    saved = (normalize_city(user.city) or user.city) if user else None
     return city_mentioned(message) or saved or DEFAULT_CITY
 
 
@@ -183,6 +184,33 @@ def get_twiggy_data(city):
         )
 
 
+DIET_LABELS = {
+    "veg": "Vegetarian",
+    "nonveg": "Non-Vegetarian",
+    "jain": "Jain",
+    "none": "No Preference",
+}
+
+
+def apply_preferences(data, user):
+    """Remove dishes the customer must not be offered, before Gemini sees them."""
+    if user is None:
+        return data
+    avoid = set(user.allergens or [])
+    restaurants = []
+    for restaurant in data["restaurants"]:
+        menu = [
+            dish for dish in restaurant["menu_details"]["menu"]
+            if dish_allowed(user.diet, dish["is_veg"], dish["is_jain_friendly"])
+            and not avoid & set(dish["allergens"] or [])
+        ]
+        if menu:
+            restaurants.append(
+                {**restaurant, "menu_details": {**restaurant["menu_details"], "menu": menu}}
+            )
+    return {"count": len(restaurants), "restaurants": restaurants}
+
+
 def compact_context(data):
     """One line per dish. The raw records are several times larger."""
     lines = []
@@ -232,7 +260,7 @@ def chat(request: ChatRequest, user=Depends(get_optional_user)):
 
     # Step 1: Fetch actual Twiggy database records
     city = chat_city(request.message, user)
-    twiggy_data = get_twiggy_data(city)
+    twiggy_data = apply_preferences(get_twiggy_data(city), user)
 
     # Step 2: Prepare real database context
     database_context = compact_context(twiggy_data)
@@ -244,6 +272,12 @@ def chat(request: ChatRequest, user=Depends(get_optional_user)):
             contents=(
                 SYSTEM_INSTRUCTION
                 + f"\n\nThe data below is for {city}. Say which city you searched."
+                + (
+                    f"\nThe customer's saved food preference is {DIET_LABELS.get(user.diet, user.diet)}. "
+                    "Dishes that break it, or contain their listed allergens, have been removed. "
+                    "Never suggest a dish that is not in the data."
+                    if user else ""
+                )
                 + "\n\nREAL TWIGGY DATABASE DATA:\n"
                 + database_context
                 + "\n\nUSER MESSAGE:\n"

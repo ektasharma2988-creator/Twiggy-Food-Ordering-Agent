@@ -89,7 +89,7 @@ def call_backend(method, endpoint, params=None, payload=None, ctx: Context | Non
 @mcp.tool()
 def search_restaurants(
     ctx: Context,
-    city: str = "Hyderabad",
+    city: str = "",
     cuisine: str = "",
     dish_cuisine: str = "",
     veg: bool = False,
@@ -103,7 +103,8 @@ def search_restaurants(
     maximum dish price and minimum restaurant rating.
     """
 
-    params = {"city": city}
+    # With no city, the backend uses the signed-in customer's own.
+    params = {"city": city} if city else {}
 
     if cuisine:
         params["cuisine"] = cuisine

@@ -8,7 +8,8 @@ from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
-from backend.app.api.auth_routes import get_current_user
+from backend.app.api.auth_routes import get_current_user, get_optional_user
+from backend.app.core.diet import dish_allowed
 from backend.app.core.cities import SUPPORTED_CITIES
 
 from backend.app.models.entities import (
@@ -123,7 +124,7 @@ def create_address_snapshot(address: DeliveryAddress):
 
 @router.get("/restaurants")
 def search_restaurants(
-    city: str = "Hyderabad",
+    city: str = "",
     cuisine: str = "",
     dish_cuisine: str = "",
     name: str = "",
@@ -135,8 +136,12 @@ def search_restaurants(
     min_rating: float = 0,
     limit: int = 200,
     offset: int = 0,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user)
 ):
+    city = city.strip() or (user.city if user else "Hyderabad")
+    diet = user.diet if user else None
+    restricted = diet in ("veg", "jain")
     query = db.query(Restaurant).filter(
         Restaurant.city.ilike(f"%{city}%")
     )
@@ -185,6 +190,7 @@ def search_restaurants(
         dishes = [
             dish for dish in restaurant.dishes
             if dish.available
+            and dish_allowed(diet, dish.is_veg, dish.is_jain_friendly)
         ]
 
         if veg is not None:
@@ -211,7 +217,7 @@ def search_restaurants(
                 if dish.price <= max_price
             ]
 
-        if (veg is not None or max_price is not None or dish_cuisine or jain is not None) and not dishes:
+        if (restricted or veg is not None or max_price is not None or dish_cuisine or jain is not None) and not dishes:
             continue
 
         eta = (
@@ -258,7 +264,8 @@ def list_cities():
 @router.get("/restaurants/{restaurant_id}/menu")
 def get_menu(
     restaurant_id: int,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user)
 ):
     restaurant = db.query(Restaurant).filter(
         Restaurant.id == restaurant_id
@@ -295,6 +302,7 @@ def get_menu(
             "is_sample": dish.is_sample
         }
         for dish in restaurant.dishes
+        if dish_allowed(user.diet if user else None, dish.is_veg, dish.is_jain_friendly)
     ]
 
     return {
@@ -348,12 +356,6 @@ def add_to_cart(
         raise HTTPException(
             400,
             "This dish is not marked Jain-friendly"
-        )
-
-    if user.diet == "nonveg" and dish.is_veg:
-        raise HTTPException(
-            400,
-            "This dish does not match your non-vegetarian preference"
         )
 
     conflicts = (
@@ -590,12 +592,6 @@ def preview_order(
             raise HTTPException(
                 400,
                 "Jain dietary restriction violated"
-            )
-
-        if user.diet == "nonveg" and dish.is_veg:
-            raise HTTPException(
-                400,
-                "Non-vegetarian preference violated"
             )
 
         if set(user.allergens or []) & set(dish.allergens or []):
@@ -1137,7 +1133,7 @@ def set_default_delivery_address(
 
 @router.get("/dishes/discover")
 def discover_dishes(
-    city: str = "Hyderabad",
+    city: str = "",
     cuisine: str = "",
     search: str = "",
     veg: bool | None = None,
@@ -1145,7 +1141,8 @@ def discover_dishes(
     max_price: float | None = None,
     limit: int = 30,
     offset: int = 0,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user: User | None = Depends(get_optional_user)
 ):
     """
     Discover individual dishes based on the selected city
@@ -1157,6 +1154,8 @@ def discover_dishes(
 
     An empty cuisine returns dishes from all cuisines.
     """
+
+    city = city or (user.city if user else "Hyderabad")
 
     if not city.strip():
         raise HTTPException(
@@ -1230,6 +1229,12 @@ def discover_dishes(
     # Vegetarian / non-vegetarian filter.
     if veg is not None:
         query = query.filter(Dish.is_veg.is_(veg))
+
+    # The signed-in customer's saved preference always applies.
+    if user and user.diet in ("veg", "jain"):
+        query = query.filter(Dish.is_veg.is_(True))
+    if user and user.diet == "jain":
+        query = query.filter(Dish.is_jain_friendly.is_(True))
 
     # Price filters.
     if min_price is not None:

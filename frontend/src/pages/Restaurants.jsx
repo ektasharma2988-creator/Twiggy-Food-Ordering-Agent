@@ -19,7 +19,6 @@ function Restaurants({
   selectedCategory,
   setSelectedCategory,
   diet,
-  setDiet,
 }) {
   return (
     <div className="py-10">
@@ -66,7 +65,6 @@ function Restaurants({
         search={search}
         selectedCategory={selectedCategory}
         diet={diet}
-        setDiet={setDiet}
       />
     </div>
   )

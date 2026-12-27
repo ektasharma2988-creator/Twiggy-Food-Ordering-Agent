@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { apiRequest, saveSession } from '../api'
+import { dietLabels } from '../diet'
 
 function AuthModal({ mode, onClose, onSuccess }) {
   const [activeMode, setActiveMode] = useState(mode)
@@ -12,7 +13,7 @@ function AuthModal({ mode, onClose, onSuccess }) {
     email: '',
     password: '',
     city: '',
-    diet: 'veg',
+    diet: '',
     budget: 500,
   })
 
@@ -139,13 +140,20 @@ function AuthModal({ mode, onClose, onSuccess }) {
 
               <select
                 name="diet"
+                aria-label="Food preference"
                 value={form.diet}
                 onChange={updateField}
+                required
                 className="w-full rounded-xl border p-3"
               >
-                <option value="veg">Vegetarian</option>
-                <option value="nonveg">Non-Vegetarian</option>
-                <option value="jain">Jain</option>
+                <option value="" disabled>
+                  Select your food preference
+                </option>
+                {Object.entries(dietLabels).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
               </select>
 
               <input

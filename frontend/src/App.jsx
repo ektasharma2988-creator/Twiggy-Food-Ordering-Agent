@@ -30,7 +30,6 @@ function App() {
   const [user, setUser] = useState(null)
   const [sessionLoading, setSessionLoading] = useState(true)
 
-  const [diet, setDiet] = useState('all')
   const [selectedRestaurant, setSelectedRestaurant] = useState(null)
   const [cartCount, setCartCount] = useState(0)
 
@@ -122,7 +121,6 @@ function App() {
 
     setSearch('')
     setSelectedCategory('All')
-    setDiet('all')
 
     setGenieMessage('')
     setGenieMessages([
@@ -311,8 +309,7 @@ function App() {
                   setSearch={setSearch}
                   selectedCategory={selectedCategory}
                   setSelectedCategory={setSelectedCategory}
-                  diet={diet}
-                  setDiet={setDiet}
+                  diet={user.diet}
                 />
               ) : (
                 <Navigate to="/" replace />
@@ -412,7 +409,7 @@ function App() {
       {user && selectedRestaurant && (
         <RestaurantMenuModal
           restaurant={selectedRestaurant}
-          diet={diet}
+          diet={user.diet}
           onClose={() => setSelectedRestaurant(null)}
         />
       )}

@@ -27,7 +27,7 @@ class RegisterRequest(BaseModel):
     def supported_city(cls, value):
         return require_supported_city(value)
 
-    diet: Literal["veg", "nonveg", "jain"] = "veg"
+    diet: Literal["veg", "nonveg", "jain", "none"] = "veg"
 
     allergens: list[str] = Field(default_factory=list)
 
@@ -91,7 +91,7 @@ class ProfileUpdateRequest(BaseModel):
     def supported_city(cls, value):
         return value if value is None else require_supported_city(value)
 
-    diet: Optional[Literal["veg", "nonveg", "jain"]] = None
+    diet: Optional[Literal["veg", "nonveg", "jain", "none"]] = None
 
     allergens: Optional[list[str]] = None
 

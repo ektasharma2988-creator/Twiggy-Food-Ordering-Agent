@@ -13,7 +13,7 @@ const cravings = [
 ]
 
 const steps = [
-  { doodle: 'chilli', title: 'Pick a craving', text: 'Browse by city, cuisine, diet and price, or just ask Genie AI.' },
+  { doodle: 'chilli', title: 'Pick a craving', text: 'Browse by cuisine and price, or just ask Genie AI.' },
   { doodle: 'chai', title: 'Fill your cart', text: 'Add dishes from a restaurant menu and choose your address.' },
   { doodle: 'scooter', title: 'Check, then order', text: 'Preview the full bill before you place the order.' },
 ]

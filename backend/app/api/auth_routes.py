@@ -38,7 +38,7 @@ eval_router = APIRouter(
 
 
 class EvaluationProfile(BaseModel):
-    diet: Literal["veg", "nonveg", "jain"] = "veg"
+    diet: Literal["veg", "nonveg", "jain", "none"] = "veg"
     allergens: list[str] = Field(default_factory=list)
     city: str = Field(default="Hyderabad", min_length=2, max_length=100)
     budget: int = Field(default=500, ge=0)
