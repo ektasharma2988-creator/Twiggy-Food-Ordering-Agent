@@ -1,0 +1,201 @@
+import os
+from pathlib import Path
+
+import requests
+from dotenv import load_dotenv
+from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from google import genai
+from google.genai import types
+
+# Load environment variables
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(PROJECT_ROOT / ".env")
+
+API_KEY = os.getenv("GEMINI_API_KEY")
+API_BASE_URL = os.getenv(
+    "TWIGGY_API_URL",
+    "http://127.0.0.1:8000"
+).rstrip("/")
+
+if not API_KEY:
+    raise RuntimeError("GEMINI_API_KEY is missing from .env")
+
+client = genai.Client(api_key=API_KEY)
+
+router = APIRouter(prefix="/genie", tags=["Genie AI"])
+
+
+@router.post("/stt")
+async def speech_to_text(audio: UploadFile = File(...)):
+    if audio.content_type not in {
+        "audio/webm",
+        "audio/webm;codecs=opus",
+        "audio/mp4",
+        "audio/mpeg",
+        "audio/wav",
+        "audio/x-wav",
+    }:
+        raise HTTPException(status_code=415, detail="Unsupported audio format")
+
+    audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="No audio data received")
+    if len(audio_bytes) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio exceeds 15 MB")
+
+    try:
+        response = client.models.generate_content(
+            model="gemini-2.5-flash",
+            contents=[
+                types.Part.from_bytes(
+                    data=audio_bytes,
+                    mime_type=audio.content_type.split(";")[0],
+                ),
+                "Transcribe the spoken audio exactly. Return only the transcript; "
+                "if there is no speech, return an empty string.",
+            ],
+        )
+        transcript = (response.text or "").strip()
+        return {"transcript": transcript}
+    except Exception as error:
+        print("Genie speech-to-text error:", error)
+        raise HTTPException(
+            status_code=502,
+            detail="Speech-to-text could not process the audio.",
+        )
+
+
+class ChatRequest(BaseModel):
+    message: str
+
+
+class ChatResponse(BaseModel):
+    reply: str
+
+
+SYSTEM_INSTRUCTION = """
+You are Genie, the AI food ordering assistant for Twiggy.
+
+You help users discover restaurants, explore menus,
+understand food prices and use Twiggy's ordering features.
+
+IMPORTANT DATA RULES:
+
+1. Use the restaurant and menu data provided in the context.
+2. Never invent restaurant names, dishes, prices, ratings,
+   delivery times or availability.
+3. Recommend only restaurants present in the supplied data.
+4. If information is missing, clearly say that it is unavailable.
+5. Do not claim that an item has been added to the cart
+   unless the backend confirms it.
+6. Never claim an order has been placed unless the backend
+   confirms it.
+7. Never place or cancel an order without explicit user
+   confirmation.
+8. Be friendly, concise and helpful.
+"""
+
+
+def get_twiggy_data():
+    """Fetch real restaurants and their menus from Twiggy."""
+
+    try:
+        restaurant_response = requests.get(
+            f"{API_BASE_URL}/api/restaurants",
+            params={
+                "city": "Hyderabad",
+                "min_rating": 0
+            },
+            timeout=10
+        )
+
+        restaurant_response.raise_for_status()
+
+        restaurant_data = restaurant_response.json()
+        restaurants = restaurant_data.get("restaurants", [])
+
+        for restaurant in restaurants:
+            restaurant_id = restaurant["id"]
+
+            menu_response = requests.get(
+                f"{API_BASE_URL}/api/restaurants/{restaurant_id}/menu",
+                timeout=10
+            )
+
+            menu_response.raise_for_status()
+
+            restaurant["menu_details"] = menu_response.json()
+
+        return {
+            "count": len(restaurants),
+            "restaurants": restaurants
+        }
+
+    except requests.RequestException as error:
+        print("Twiggy backend connection error:", error)
+
+        raise HTTPException(
+            status_code=503,
+            detail="Twiggy backend is unavailable. Please try again."
+        )
+
+    except (ValueError, KeyError) as error:
+        print("Twiggy data error:", error)
+
+        raise HTTPException(
+            status_code=502,
+            detail="Could not read restaurant data from Twiggy."
+        )
+
+
+# Serve Genie website
+@router.get("/ui", include_in_schema=False)
+def genie_home():
+
+    html_file = Path(__file__).parent / "templates" / "index.html"
+
+    if not html_file.exists():
+        raise HTTPException(
+            status_code=404,
+            detail="Genie website file not found."
+        )
+
+    return FileResponse(html_file)
+
+
+# Genie AI chat endpoint
+@router.post("/chat", response_model=ChatResponse)
+def chat(request: ChatRequest):
+
+    # Step 1: Fetch actual Twiggy database records
+    twiggy_data = get_twiggy_data()
+
+    # Step 2: Prepare real database context
+    database_context = str(twiggy_data)
+
+    # Step 3: Ask Gemini to answer using this context
+    try:
+        response = client.models.generate_content(
+            model="gemini-3.5-flash-lite",
+            contents=(
+                SYSTEM_INSTRUCTION
+                + "\n\nREAL TWIGGY DATABASE DATA:\n"
+                + database_context
+                + "\n\nUSER MESSAGE:\n"
+                + request.message
+            )
+        )
+
+        return ChatResponse(
+            reply=response.text or "Sorry, I could not generate a response."
+        )
+
+    except Exception as error:
+        print("Genie AI error:", error)
+
+        raise HTTPException(
+            status_code=500,
+            detail="Genie AI could not process your request."
+        )
