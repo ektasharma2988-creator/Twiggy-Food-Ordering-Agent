@@ -21,7 +21,7 @@ API_KEY = os.getenv("GEMINI_API_KEY")
 # Genie calls this same app, so default to the port it is running on.
 API_BASE_URL = (
     os.getenv("TWIGGY_API_URL")
-    or f"http://127.0.0.1:{os.getenv('PORT', '8012')}"
+    or "https://twiggy-backend-koxm.onrender.com"
 ).strip().rstrip("/")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
 
