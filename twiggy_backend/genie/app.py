@@ -16,7 +16,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 API_KEY = os.getenv("GEMINI_API_KEY")
 API_BASE_URL = os.getenv(
     "TWIGGY_API_URL",
-    "http://127.0.0.1:8000"
+    "https://twiggy-backend-koxm.onrender.com"
 ).rstrip("/")
 
 if not API_KEY:
