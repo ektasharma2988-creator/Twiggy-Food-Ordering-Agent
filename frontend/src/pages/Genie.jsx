@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import Doodle from '../components/Doodle'
 
 function Genie({
+  city,
   messages,
   message,
   setMessage,
@@ -190,7 +191,7 @@ function Genie({
       )}
 
       <p className="mt-5 text-center text-sm text-stone-500">
-        Genie can help with restaurant suggestions, food preferences and budgets.
+        Genie searches {city} unless you name another Twiggy city.
       </p>
     </div>
   )

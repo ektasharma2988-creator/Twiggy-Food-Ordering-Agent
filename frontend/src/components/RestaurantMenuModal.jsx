@@ -49,6 +49,17 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
       return false
     }
 
+    // Keep to the cuisine and price picked on the restaurants page.
+    const { category = 'All', maxPrice = '' } = restaurant
+
+    if (category !== 'All' && dish.cuisine !== category) {
+      return false
+    }
+
+    if (maxPrice !== '' && dish.price > Number(maxPrice)) {
+      return false
+    }
+
     if (diet === 'veg') {
       return dish.is_veg === true
     }
@@ -156,6 +167,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
 
             <p className="mt-2 text-sm font-semibold text-orange-600">
               Food preference: {preferenceLabels[diet] || 'All Food'}
+              {restaurant.category !== 'All' && ` · ${restaurant.category} only`}
             </p>
           </div>
 
@@ -205,7 +217,7 @@ function RestaurantMenuModal({ restaurant, diet, onClose }) {
             </p>
 
             <p className="mt-2 text-sm text-stone-500">
-              Try another food preference or explore a different restaurant.
+              Change your filters or choose All to see more dishes.
             </p>
           </div>
         )}

@@ -2,28 +2,13 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 
-const cities = [
-  'Hyderabad',
-  'Bengaluru',
-  'Mumbai',
-  'Delhi NCR',
-  'Chennai',
-  'Pune',
-  'Kolkata',
-  'Ahmedabad',
-  'Jaipur',
-  'Lucknow',
-  'Kochi',
-  'Chandigarh',
-]
-
 function RestaurantExplorer({
+  city,
   search,
   selectedCategory,
   diet,
   setDiet,
 }) {
-  const [city, setCity] = useState('Hyderabad')
   const [maxPrice, setMaxPrice] = useState('')
   const [minRating, setMinRating] = useState('0')
 
@@ -99,26 +84,7 @@ function RestaurantExplorer({
   return (
     <section id="restaurants" className="pb-16">
       {/* FILTERS */}
-      <div className="mb-8 grid gap-4 card rounded-2xl bg-white p-5 sm:grid-cols-2 lg:grid-cols-4">
-
-        {/* CITY */}
-        <div>
-          <label className="mb-2 block text-sm font-semibold">
-            Select City
-          </label>
-
-          <select
-            value={city}
-            onChange={(event) => setCity(event.target.value)}
-            className="w-full rounded-xl border p-3"
-          >
-            {cities.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className="mb-8 grid gap-4 card rounded-2xl bg-white p-5 sm:grid-cols-3">
 
         {/* FOOD PREFERENCE */}
         <div>
@@ -200,7 +166,9 @@ function RestaurantExplorer({
 
       {!loading && !error && visibleRestaurants.length === 0 && (
         <div className="rounded-2xl bg-white p-10 text-center text-stone-500">
-          No restaurants found. Try changing your city or filters.
+          {selectedCategory === 'All'
+            ? `No restaurants in ${city} match these filters.`
+            : `No ${selectedCategory} dishes in ${city} match these filters. Try another category or select All.`}
         </div>
       )}
 
@@ -253,11 +221,27 @@ function RestaurantExplorer({
                   {restaurant.address}
                 </p>
 
+                {restaurant.matched_dishes && (
+                  <ul className="mb-5 space-y-1 text-sm">
+                    {restaurant.matched_dishes.slice(0, 3).map((dish) => (
+                      <li key={dish.id} className="flex justify-between gap-3">
+                        <span>{dish.name}</span>
+                        <span className="font-bold">₹{dish.price}</span>
+                      </li>
+                    ))}
+                    {restaurant.matched_dishes.length > 3 && (
+                      <li className="text-stone-500">
+                        and {restaurant.matched_dishes.length - 3} more on the menu
+                      </li>
+                    )}
+                  </ul>
+                )}
+
                 <button
                   onClick={() =>
                     window.dispatchEvent(
                       new CustomEvent('twiggy:open-menu', {
-                        detail: restaurant,
+                        detail: { ...restaurant, category: selectedCategory, maxPrice },
                       })
                     )
                   }

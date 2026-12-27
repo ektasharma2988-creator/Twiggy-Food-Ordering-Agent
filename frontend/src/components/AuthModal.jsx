@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { apiRequest, saveSession } from '../api'
 
 function AuthModal({ mode, onClose, onSuccess }) {
@@ -11,10 +11,18 @@ function AuthModal({ mode, onClose, onSuccess }) {
     name: '',
     email: '',
     password: '',
-    city: 'Hyderabad',
+    city: '',
     diet: 'veg',
     budget: 500,
   })
+
+  const [cities, setCities] = useState([])
+
+  useEffect(() => {
+    apiRequest('/api/cities')
+      .then((result) => setCities(result.cities))
+      .catch((err) => setError(err.message))
+  }, [])
 
   function updateField(event) {
     const { name, value } = event.target
@@ -111,14 +119,23 @@ function AuthModal({ mode, onClose, onSuccess }) {
                 className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
               />
 
-              <input
+              <select
                 name="city"
+                aria-label="Your city"
                 value={form.city}
                 onChange={updateField}
-                placeholder="City"
                 required
                 className="w-full rounded-xl border p-3 outline-none focus:border-orange-500"
-              />
+              >
+                <option value="" disabled>
+                  Select your city
+                </option>
+                {cities.map((city) => (
+                  <option key={city} value={city}>
+                    {city}
+                  </option>
+                ))}
+              </select>
 
               <select
                 name="diet"

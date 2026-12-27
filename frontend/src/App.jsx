@@ -241,6 +241,10 @@ function App() {
 
             {user ? (
               <>
+                <span className="rounded-full bg-orange-100 px-3 py-1 text-sm font-bold text-orange-700">
+                  📍 {user.city}
+                </span>
+
                 <span className="hidden font-semibold sm:inline">
                   Hi, {user.name}
                 </span>
@@ -302,6 +306,7 @@ function App() {
             element={
               user ? (
                 <Restaurants
+                  city={user.city}
                   search={search}
                   setSearch={setSearch}
                   selectedCategory={selectedCategory}
@@ -321,6 +326,7 @@ function App() {
             element={
               user ? (
                 <Genie
+                  city={user.city}
                   messages={genieMessages}
                   message={genieMessage}
                   setMessage={setGenieMessage}
@@ -341,6 +347,7 @@ function App() {
               user ? (
                 <Account
                   user={user}
+                  onUserChange={setUser}
                   onLogout={handleLogout}
                 />
               ) : (

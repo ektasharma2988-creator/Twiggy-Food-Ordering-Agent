@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
 from backend.app.api.auth_routes import get_current_user
+from backend.app.core.cities import SUPPORTED_CITIES
 
 from backend.app.models.entities import (
     User,
@@ -231,12 +232,23 @@ def search_restaurants(
             "image_url": restaurant.image_url or "",
         })
 
+        if dish_cuisine:
+            results[-1]["matched_dishes"] = [
+                {"id": dish.id, "name": dish.name, "price": dish.price, "is_veg": dish.is_veg}
+                for dish in dishes
+            ]
+
     return {
         "count": len(results),
         "offset": max(offset, 0),
         "limit": max(1, min(limit, 1000)),
         "restaurants": results
     }
+
+
+@router.get("/cities")
+def list_cities():
+    return {"cities": SUPPORTED_CITIES}
 
 
 # --------------------------------------------------

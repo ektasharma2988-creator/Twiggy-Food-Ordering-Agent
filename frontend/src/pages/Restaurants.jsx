@@ -13,6 +13,7 @@ const categories = [
 ]
 
 function Restaurants({
+  city,
   search,
   setSearch,
   selectedCategory,
@@ -61,6 +62,7 @@ function Restaurants({
       </section>
 
       <RestaurantExplorer
+        city={city}
         search={search}
         selectedCategory={selectedCategory}
         diet={diet}

@@ -3,11 +3,14 @@ from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
-from fastapi import APIRouter, HTTPException, UploadFile, File
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from google import genai
 from google.genai import types
+
+from backend.app.api.auth_routes import get_optional_user
+from backend.app.core.cities import city_mentioned, normalize_city
 
 # Load environment variables
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +86,16 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str
+    city: str
+
+
+DEFAULT_CITY = "Hyderabad"
+
+
+def chat_city(message, user):
+    """A city named in the message wins, then the customer's saved city."""
+    saved = normalize_city(user.city) if user else None
+    return city_mentioned(message) or saved or DEFAULT_CITY
 
 
 SYSTEM_INSTRUCTION = """
@@ -108,14 +121,14 @@ IMPORTANT DATA RULES:
 """
 
 
-def get_twiggy_data():
+def get_twiggy_data(city):
     """Fetch real restaurants and their menus from Twiggy."""
 
     try:
         restaurant_response = requests.get(
             f"{API_BASE_URL}/api/restaurants",
             params={
-                "city": "Hyderabad",
+                "city": city,
                 "min_rating": 0
             },
             timeout=10
@@ -200,12 +213,13 @@ def genie_home():
 
 # Genie AI chat endpoint
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, user=Depends(get_optional_user)):
 
     gemini = require_client()
 
     # Step 1: Fetch actual Twiggy database records
-    twiggy_data = get_twiggy_data()
+    city = chat_city(request.message, user)
+    twiggy_data = get_twiggy_data(city)
 
     # Step 2: Prepare real database context
     database_context = compact_context(twiggy_data)
@@ -216,6 +230,7 @@ def chat(request: ChatRequest):
             model=MODEL,
             contents=(
                 SYSTEM_INSTRUCTION
+                + f"\n\nThe data below is for {city}. Say which city you searched."
                 + "\n\nREAL TWIGGY DATABASE DATA:\n"
                 + database_context
                 + "\n\nUSER MESSAGE:\n"
@@ -224,6 +239,7 @@ def chat(request: ChatRequest):
         )
 
         return ChatResponse(
+            city=city,
             reply=response.text or "Sorry, I could not generate a response."
         )
 

@@ -1,10 +1,18 @@
 
-from pydantic import BaseModel, Field, ConfigDict, EmailStr
+from backend.app.core.cities import SUPPORTED_CITIES, normalize_city
+from pydantic import field_validator, BaseModel, Field, ConfigDict, EmailStr
 from typing import Optional, Literal
 
 
 # --------------------------------------------------
 # CUSTOMER REGISTRATION
+def require_supported_city(value: str) -> str:
+    city = normalize_city(value)
+    if city is None:
+        raise ValueError("Choose one of: " + ", ".join(SUPPORTED_CITIES))
+    return city
+
+
 # --------------------------------------------------
 
 class RegisterRequest(BaseModel):
@@ -12,7 +20,12 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
-    city: str = Field(default="Hyderabad", min_length=2, max_length=100)
+    city: str
+
+    @field_validator("city")
+    @classmethod
+    def supported_city(cls, value):
+        return require_supported_city(value)
 
     diet: Literal["veg", "nonveg", "jain"] = "veg"
 
@@ -47,6 +60,12 @@ class UserResponse(BaseModel):
     is_active: bool
     email_verified: bool
 
+    @field_validator("city")
+    @classmethod
+    def canonical_city(cls, value):
+        # Older accounts typed their city, e.g. "Bangalore".
+        return normalize_city(value) or value
+
 
 # --------------------------------------------------
 # TOKEN RESPONSE
@@ -65,7 +84,12 @@ class TokenResponse(BaseModel):
 class ProfileUpdateRequest(BaseModel):
     name: Optional[str] = Field(default=None, min_length=2, max_length=100)
 
-    city: Optional[str] = Field(default=None, min_length=2, max_length=100)
+    city: Optional[str] = None
+
+    @field_validator("city")
+    @classmethod
+    def supported_city(cls, value):
+        return value if value is None else require_supported_city(value)
 
     diet: Optional[Literal["veg", "nonveg", "jain"]] = None
 

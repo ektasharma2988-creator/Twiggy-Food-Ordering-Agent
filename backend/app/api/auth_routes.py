@@ -120,6 +120,16 @@ def get_current_user(
     return user
 
 
+def get_optional_user(
+    credentials: HTTPAuthorizationCredentials = Depends(bearer_scheme),
+    db: Session = Depends(get_db)
+):
+    """The signed-in customer, or None when no token was sent."""
+    if credentials is None:
+        return None
+    return get_current_user(credentials, db)
+
+
 # --------------------------------------------------
 # CUSTOMER REGISTRATION
 # --------------------------------------------------

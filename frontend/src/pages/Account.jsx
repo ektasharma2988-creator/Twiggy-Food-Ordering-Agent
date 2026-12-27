@@ -3,7 +3,28 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 
-function Account({ user, onLogout }) {
+function Account({ user, onLogout, onUserChange }) {
+  // Only accounts created before the city dropdown can have an unsupported city.
+  const [cities, setCities] = useState([])
+  const [cityError, setCityError] = useState('')
+
+  useEffect(() => {
+    apiRequest('/api/cities')
+      .then((result) => setCities(result.cities))
+      .catch((error) => setCityError(error.message))
+  }, [])
+
+  async function saveCity(city) {
+    try {
+      onUserChange(await apiRequest('/api/auth/me', {
+        method: 'PUT',
+        body: JSON.stringify({ city }),
+      }))
+    } catch (error) {
+      setCityError(error.message)
+    }
+  }
+
   const [searchParams] = useSearchParams()
   const trackConfirmationId = searchParams.get('track')
   const [trackedOrder, setTrackedOrder] = useState(null)
@@ -60,6 +81,29 @@ function Account({ user, onLogout }) {
             <p className="mt-1 break-all text-lg font-bold">
               {user?.email || 'Not available'}
             </p>
+          </div>
+
+          <div className="rounded-xl bg-orange-50 p-5">
+            <p className="text-sm font-semibold text-stone-500">
+              City
+            </p>
+            <p className="mt-1 text-lg font-bold">{user.city}</p>
+            {cities.length > 0 && !cities.includes(user.city) && (
+              <select
+                aria-label="Choose a supported city"
+                defaultValue=""
+                onChange={(event) => saveCity(event.target.value)}
+                className="mt-3 w-full rounded-xl border bg-white p-3"
+              >
+                <option value="" disabled>
+                  Twiggy is not in this city. Choose a supported one.
+                </option>
+                {cities.map((city) => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+              </select>
+            )}
+            {cityError && <p className="mt-2 text-sm text-red-700">{cityError}</p>}
           </div>
 
           <div className="rounded-xl bg-orange-50 p-5">
