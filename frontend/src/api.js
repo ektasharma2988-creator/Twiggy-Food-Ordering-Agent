@@ -1,6 +1,6 @@
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || https://twiggy-backend-koxm.onrender.com
+  import.meta.env.VITE_API_BASE_URL || 'https://twiggy-backend-koxm.onrender.com'
 
 export async function apiRequest(endpoint, options = {}) {
   const token = localStorage.getItem('twiggy_token')
