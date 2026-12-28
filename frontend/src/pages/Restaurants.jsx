@@ -1,4 +1,6 @@
 
+import { useState } from 'react'
+import NearbyRestaurants from '../components/NearbyRestaurants'
 import RestaurantExplorer from '../components/RestaurantExplorer'
 
 const categories = [
@@ -20,6 +22,8 @@ function Restaurants({
   setSelectedCategory,
   diet,
 }) {
+  const [view, setView] = useState('order')
+
   return (
     <div className="py-10">
       <section className="card rounded-3xl bg-[#ffb100] p-6">
@@ -40,32 +44,52 @@ function Restaurants({
         />
       </section>
 
-      <section className="py-10">
-        <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
+      <div className="my-8 flex flex-wrap gap-3">
+        {[['order', `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={view === id}
+            onClick={() => setView(id)}
+            className={`pop rounded-full px-5 py-3 font-bold ${view === id ? 'bg-orange-600 text-white' : 'bg-white'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-        <div className="mt-5 flex flex-wrap gap-3">
-          {categories.map((category) => (
-            <button
-              key={category}
-              onClick={() => setSelectedCategory(category)}
-              className={`pop rounded-full px-5 py-3 font-bold ${
-                selectedCategory === category
-                  ? 'bg-orange-600 text-white'
-                  : 'bg-white hover:bg-orange-100'
-              }`}
-            >
-              {category}
-            </button>
-          ))}
-        </div>
-      </section>
+      {view === 'nearby' ? (
+        <NearbyRestaurants search={search} />
+      ) : (
+        <>
+          <section className="py-10">
+            <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
 
-      <RestaurantExplorer
-        city={city}
-        search={search}
-        selectedCategory={selectedCategory}
-        diet={diet}
-      />
+            <div className="mt-5 flex flex-wrap gap-3">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => setSelectedCategory(category)}
+                  className={`pop rounded-full px-5 py-3 font-bold ${
+                    selectedCategory === category
+                      ? 'bg-orange-600 text-white'
+                      : 'bg-white hover:bg-orange-100'
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <RestaurantExplorer
+            city={city}
+            search={search}
+            selectedCategory={selectedCategory}
+            diet={diet}
+          />
+        </>
+      )}
     </div>
   )
 }
