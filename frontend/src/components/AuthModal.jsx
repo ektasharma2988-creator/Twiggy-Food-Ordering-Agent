@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { apiRequest, saveSession } from '../api'
 import { dietLabels } from '../diet'
+import { getPosition, nearestCity } from '../geo'
 
 function AuthModal({ mode, onClose, onSuccess }) {
   const [activeMode, setActiveMode] = useState(mode)
@@ -18,12 +19,28 @@ function AuthModal({ mode, onClose, onSuccess }) {
   })
 
   const [cities, setCities] = useState([])
+  const [centres, setCentres] = useState({})
+  const [locationNote, setLocationNote] = useState('')
 
   useEffect(() => {
     apiRequest('/api/cities')
-      .then((result) => setCities(result.cities))
+      .then((result) => {
+        setCities(result.cities)
+        setCentres(result.centres || {})
+      })
       .catch((err) => setError(err.message))
   }, [])
+
+  async function detectCity() {
+    setLocationNote('Finding your city...')
+    try {
+      const city = nearestCity(await getPosition(), centres)
+      if (city) setForm((current) => ({ ...current, city }))
+      setLocationNote(city ? `Selected ${city}. You can change it.` : 'You are not near a Twiggy city. Please choose one.')
+    } catch (problem) {
+      setLocationNote(problem.message)
+    }
+  }
 
   function updateField(event) {
     const { name, value } = event.target
@@ -137,6 +154,10 @@ function AuthModal({ mode, onClose, onSuccess }) {
                   </option>
                 ))}
               </select>
+              <button type="button" onClick={detectCity} className="text-sm font-bold text-orange-600">
+                📍 Use my current location
+              </button>
+              {locationNote && <p className="text-xs text-stone-500" role="status">{locationNote}</p>}
 
               <select
                 name="diet"

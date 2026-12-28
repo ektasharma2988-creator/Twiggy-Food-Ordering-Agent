@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.api.auth_routes import get_current_user, get_optional_user
 from backend.app.core.diet import dish_allowed
+from backend.app.core.geo import CITY_CENTRES, restaurant_location
 from backend.app.core.cities import SUPPORTED_CITIES
 
 from backend.app.models.entities import (
@@ -237,6 +238,8 @@ def search_restaurants(
             "is_open": restaurant.is_open,
             "image_url": restaurant.image_url or "",
         })
+        latitude, longitude = restaurant_location(restaurant)
+        results[-1].update(latitude=latitude, longitude=longitude)
 
         if dish_cuisine:
             results[-1]["matched_dishes"] = [
@@ -254,7 +257,16 @@ def search_restaurants(
 
 @router.get("/cities")
 def list_cities():
-    return {"cities": SUPPORTED_CITIES}
+    return {"cities": SUPPORTED_CITIES, "centres": CITY_CENTRES}
+
+
+@router.get("/delivery/check")
+def check_delivery(postal_code: str, city: str, db: Session = Depends(get_db)):
+    try:
+        validate_delivery_coverage(DeliveryAddress(postal_code=postal_code, city=city), db)
+    except HTTPException as error:
+        return {"available": False, "detail": error.detail}
+    return {"available": True, "detail": "We deliver to this PIN code."}
 
 
 # --------------------------------------------------
@@ -859,8 +871,29 @@ def track_order(
     if not order:
         raise HTTPException(404, "Order not found")
 
+    # Where the food is coming from, for the tracking map.
+    pickup = None
+    first = order.items[0] if order.items else None
+    dish = db.query(Dish).filter(Dish.id == first.dish_id).first() if first else None
+    if dish:
+        latitude, longitude = restaurant_location(dish.restaurant)
+        if latitude is not None:
+            pickup = {
+                "name": dish.restaurant.name,
+                "city": dish.restaurant.city,
+                "latitude": latitude,
+                "longitude": longitude,
+                "prep_minutes": dish.restaurant.avg_prep_minutes,
+                "travel_minutes": max(round((dish.restaurant.distance_km or 2.0) * 3), 5),
+            }
+    placed_at = order.created_at
+    if placed_at and placed_at.tzinfo is None:
+        placed_at = placed_at.replace(tzinfo=timezone.utc)
+
     return {
         "confirmation_id": order.confirmation_id,
+        "restaurant": pickup,
+        "placed_at": placed_at,
         "status": order.status,
         "total": order.total,
         "delivery_address": order.delivery_address_snapshot,

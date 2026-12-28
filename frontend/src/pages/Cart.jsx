@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 import Doodle from '../components/Doodle'
+import { getPosition, nearestCity, reverseGeocode } from '../geo'
 
 const emptyAddress = {
   label: 'Home',
@@ -30,6 +31,40 @@ export default function Cart() {
   const [placedOrder, setPlacedOrder] = useState(null)
   const [fieldErrors, setFieldErrors] = useState({})
   const [highValueConfirmed, setHighValueConfirmed] = useState(false)
+
+  const [locating, setLocating] = useState(false)
+  const [locationNote, setLocationNote] = useState('')
+
+  async function fillFromLocation() {
+    setLocating(true)
+    setLocationNote('')
+    try {
+      const position = await getPosition()
+      const [{ centres }, found] = await Promise.all([
+        apiRequest('/api/cities'),
+        reverseGeocode(position),
+      ])
+      const city = nearestCity(position, centres)
+      if (!city) throw new Error('You are not near a city Twiggy delivers to. Please type the address.')
+      setAddress((previous) => ({
+        ...previous,
+        address_line2: found.street,
+        city,
+        state: found.state,
+        postal_code: found.postalCode,
+      }))
+      let note = 'Check the details and add your house or flat number.'
+      if (found.postalCode.length === 6) {
+        const delivery = await apiRequest(`/api/delivery/check?postal_code=${found.postalCode}&city=${encodeURIComponent(city)}`)
+        if (!delivery.available) note = `${delivery.detail} (${found.postalCode})`
+      }
+      setLocationNote(note)
+    } catch (err) {
+      setLocationNote(err.message)
+    } finally {
+      setLocating(false)
+    }
+  }
 
   async function refresh() {
     setLoading(true)
@@ -270,6 +305,12 @@ export default function Cart() {
 
             {showAddressForm && (
               <form onSubmit={saveAddress} className="mt-4 space-y-2">
+                <button type="button" disabled={locating} onClick={fillFromLocation} className="w-full rounded-lg border border-orange-300 py-2 text-sm font-bold text-orange-700 disabled:opacity-50">
+                  {locating ? 'Finding you...' : '📍 Use my current location'}
+                </button>
+                <p className="text-xs text-stone-500" role="status">
+                  {locationNote || 'Your coordinates are sent to OpenStreetMap to find the street address.'}
+                </p>
                 {[
                   ['label', 'Address type'], ['recipient_name', 'Full name'], ['phone', 'Phone'],
                   ['address_line1', 'House / flat'], ['address_line2', 'Street / area'], ['landmark', 'Landmark'],

@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 import { dietLabels } from '../diet'
+
+const TrackingMap = lazy(() => import('../components/TrackingMap'))
 
 function Account({ user, onLogout, onUserChange }) {
   const [cities, setCities] = useState([])
@@ -243,10 +245,11 @@ function Account({ user, onLogout, onUserChange }) {
                   <b>Total:</b> ₹{trackedOrder.total}
                 </p>
 
-                <p className="text-stone-500">
-                  Tracking shown here is simulated application
-                  status, not live GPS tracking.
-                </p>
+                {trackedOrder.restaurant && (
+                  <Suspense fallback={<p>Loading map...</p>}>
+                    <TrackingMap order={trackedOrder} />
+                  </Suspense>
+                )}
               </div>
             )}
           </section>
