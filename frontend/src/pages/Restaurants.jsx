@@ -1,5 +1,7 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../api'
+import LocationPicker from '../components/LocationPicker'
 import NearbyRestaurants from '../components/NearbyRestaurants'
 import RestaurantExplorer from '../components/RestaurantExplorer'
 
@@ -23,6 +25,15 @@ function Restaurants({
   diet,
 }) {
   const [view, setView] = useState('order')
+  const [location, setLocation] = useState(null)
+  const [radius, setRadius] = useState(5)
+
+  useEffect(() => {
+    apiRequest('/api/me/location')
+      // Do not overwrite a place picked while this was loading.
+      .then((result) => setLocation((chosen) => chosen ?? result.location))
+      .catch(() => {})
+  }, [])
 
   return (
     <div className="py-10">
@@ -45,7 +56,7 @@ function Restaurants({
       </section>
 
       <div className="my-8 flex flex-wrap gap-3">
-        {[['order', `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
+        {[['order', location ? 'Order nearby' : `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
           <button
             key={id}
             type="button"
@@ -62,6 +73,25 @@ function Restaurants({
         <NearbyRestaurants search={search} />
       ) : (
         <>
+          <LocationPicker location={location} onChange={setLocation} />
+
+          {location && (
+            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Distance">
+              <span className="font-bold">Within</span>
+              {[1, 3, 5, 10].map((km) => (
+                <button
+                  key={km}
+                  type="button"
+                  aria-pressed={radius === km}
+                  onClick={() => setRadius(km)}
+                  className={`pop rounded-full px-4 py-2 font-bold ${radius === km ? 'bg-orange-600 text-white' : 'bg-white'}`}
+                >
+                  {km} km
+                </button>
+              ))}
+            </div>
+          )}
+
           <section className="py-10">
             <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
 
@@ -84,6 +114,8 @@ function Restaurants({
 
           <RestaurantExplorer
             city={city}
+            location={location}
+            radius={radius}
             search={search}
             selectedCategory={selectedCategory}
             diet={diet}

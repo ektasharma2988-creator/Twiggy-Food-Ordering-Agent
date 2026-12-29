@@ -19,6 +19,9 @@ from pathlib import Path
 # Existing commerce router
 from backend.app.api.routes import router
 
+# Location router
+from backend.app.api.location_routes import router as location_router
+
 # Customer authentication router
 from backend.app.api.auth_routes import router as auth_router, eval_router
 
@@ -94,6 +97,7 @@ app.add_middleware(
 
 # Existing commerce routes
 app.include_router(router)
+app.include_router(location_router)
 
 # Customer authentication routes
 app.include_router(auth_router)

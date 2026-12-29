@@ -3,13 +3,14 @@ import os
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from backend.app.core.database import get_db
 from backend.app.api.auth_routes import get_current_user, get_optional_user
 from backend.app.core.diet import dish_allowed
+from backend.app.core.geocoding import haversine_km
 from backend.app.core.geo import CITY_CENTRES, restaurant_location
 from backend.app.core.cities import SUPPORTED_CITIES
 
@@ -137,15 +138,28 @@ def search_restaurants(
     min_rating: float = 0,
     limit: int = 200,
     offset: int = 0,
+    lat: float | None = Query(default=None, ge=-90, le=90),
+    lng: float | None = Query(default=None, ge=-180, le=180),
+    radius_km: float = Query(default=5, gt=0, le=10),
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_user)
 ):
+    if (lat is None) != (lng is None):
+        raise HTTPException(422, "Send both lat and lng.")
+    nearby = lat is not None
     city = city.strip() or (user.city if user else "Hyderabad")
     diet = user.diet if user else None
     restricted = diet in ("veg", "jain")
-    query = db.query(Restaurant).filter(
-        Restaurant.city.ilike(f"%{city}%")
-    )
+    query = db.query(Restaurant)
+    if nearby:
+        # Only restaurants with real, verified coordinates have a real distance.
+        query = query.filter(
+            Restaurant.is_sample == False,
+            Restaurant.latitude.isnot(None),
+            Restaurant.longitude.isnot(None),
+        )
+    else:
+        query = query.filter(Restaurant.city.ilike(f"%{city}%"))
 
     if cuisine:
         query = query.filter(
@@ -184,7 +198,17 @@ def search_restaurants(
             Restaurant.dishes.any(Dish.available == True)
         )
 
-    restaurants = query.offset(max(offset, 0)).limit(max(1, min(limit, 1000))).all()
+    start, size = max(offset, 0), max(1, min(limit, 1000))
+    distances = {}
+    if nearby:
+        for candidate in query.all():
+            distance = haversine_km(lat, lng, candidate.latitude, candidate.longitude)
+            if distance <= radius_km:
+                distances[candidate] = distance
+        # Paginate after the radius filter, nearest first.
+        restaurants = sorted(distances, key=distances.get)[start:start + size]
+    else:
+        restaurants = query.offset(start).limit(size).all()
     results = []
 
     for restaurant in restaurants:
@@ -221,10 +245,8 @@ def search_restaurants(
         if (restricted or veg is not None or max_price is not None or dish_cuisine or jain is not None) and not dishes:
             continue
 
-        eta = (
-            restaurant.avg_prep_minutes
-            + round(restaurant.distance_km * 3)
-        )
+        distance_km = round(distances[restaurant], 2) if nearby else restaurant.distance_km
+        eta = restaurant.avg_prep_minutes + round(distance_km * 3)
 
         results.append({
             "id": restaurant.id,
@@ -234,7 +256,7 @@ def search_restaurants(
             "address": restaurant.address,
             "rating": restaurant.rating,
             "eta_minutes": eta,
-            "distance_km": restaurant.distance_km,
+            "distance_km": distance_km,
             "is_open": restaurant.is_open,
             "image_url": restaurant.image_url or "",
         })

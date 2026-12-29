@@ -1,0 +1,1389 @@
+diff --git a/backend/app/api/location_routes.py b/backend/app/api/location_routes.py
+new file mode 100644
+index 0000000..65003b6
+--- /dev/null
++++ b/backend/app/api/location_routes.py
+@@ -0,0 +1,61 @@
++from fastapi import APIRouter, Depends, HTTPException, Query
++from pydantic import BaseModel, Field
++from sqlalchemy.orm import Session
++
++from backend.app.api.auth_routes import get_current_user
++from backend.app.core import geocoding
++from backend.app.core.database import get_db
++from backend.app.models.entities import SavedLocation, User
++
++router = APIRouter(prefix="/api", tags=["Location"])
++
++FIELDS = ("label", "locality", "city", "state", "postal_code", "latitude", "longitude")
++
++
++class LocationIn(BaseModel):
++    label: str = Field(min_length=1, max_length=300)
++    locality: str = Field(default="", max_length=150)
++    city: str = Field(default="", max_length=100)
++    state: str = Field(default="", max_length=100)
++    postal_code: str = Field(default="", max_length=10)
++    latitude: float = Field(ge=6, le=38)
++    longitude: float = Field(ge=68, le=98)
++
++
++@router.get("/locations/search")
++def search_locations(q: str = Query(min_length=3, max_length=100)):
++    try:
++        return {"places": list(geocoding.search_places(" ".join(q.split()).lower()))}
++    except (OSError, ValueError):
++        raise HTTPException(503, "Location search is unavailable. Please try again.")
++
++
++@router.get("/locations/reverse")
++def reverse_location(lat: float = Query(ge=6, le=38), lng: float = Query(ge=68, le=98)):
++    try:
++        place = geocoding.reverse_place(round(lat, 4), round(lng, 4))
++    except (OSError, ValueError):
++        raise HTTPException(503, "Could not look up this location. Please search for it instead.")
++    if not place:
++        raise HTTPException(404, "No Indian address found here. Please search for it instead.")
++    return place
++
++
++@router.get("/me/location")
++def get_saved_location(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
++    saved = db.get(SavedLocation, user.id)
++    return {"location": {field: getattr(saved, field) for field in FIELDS} if saved else None}
++
++
++@router.put("/me/location")
++def save_location(
++    payload: LocationIn,
++    user: User = Depends(get_current_user),
++    db: Session = Depends(get_db),
++):
++    saved = db.get(SavedLocation, user.id) or SavedLocation(user_id=user.id)
++    for field in FIELDS:
++        setattr(saved, field, getattr(payload, field))
++    db.add(saved)
++    db.commit()
++    return {"location": payload.model_dump()}
+diff --git a/backend/app/api/routes.py b/backend/app/api/routes.py
+index 2ccc6bd..6080051 100644
+--- a/backend/app/api/routes.py
++++ b/backend/app/api/routes.py
+@@ -3,13 +3,14 @@ import os
+ from datetime import datetime, timedelta, timezone
+ from uuid import uuid4
+ 
+-from fastapi import APIRouter, Depends, HTTPException
++from fastapi import APIRouter, Depends, HTTPException, Query
+ from sqlalchemy import or_
+ from sqlalchemy.orm import Session
+ 
+ from backend.app.core.database import get_db
+ from backend.app.api.auth_routes import get_current_user, get_optional_user
+ from backend.app.core.diet import dish_allowed
++from backend.app.core.geocoding import haversine_km
+ from backend.app.core.geo import CITY_CENTRES, restaurant_location
+ from backend.app.core.cities import SUPPORTED_CITIES
+ 
+@@ -137,15 +138,28 @@ def search_restaurants(
+     min_rating: float = 0,
+     limit: int = 200,
+     offset: int = 0,
++    lat: float | None = Query(default=None, ge=-90, le=90),
++    lng: float | None = Query(default=None, ge=-180, le=180),
++    radius_km: float = Query(default=5, gt=0, le=10),
+     db: Session = Depends(get_db),
+     user: User | None = Depends(get_optional_user)
+ ):
++    if (lat is None) != (lng is None):
++        raise HTTPException(422, "Send both lat and lng.")
++    nearby = lat is not None
+     city = city.strip() or (user.city if user else "Hyderabad")
+     diet = user.diet if user else None
+     restricted = diet in ("veg", "jain")
+-    query = db.query(Restaurant).filter(
+-        Restaurant.city.ilike(f"%{city}%")
+-    )
++    query = db.query(Restaurant)
++    if nearby:
++        # Only restaurants with real, verified coordinates have a real distance.
++        query = query.filter(
++            Restaurant.is_sample == False,
++            Restaurant.latitude.isnot(None),
++            Restaurant.longitude.isnot(None),
++        )
++    else:
++        query = query.filter(Restaurant.city.ilike(f"%{city}%"))
+ 
+     if cuisine:
+         query = query.filter(
+@@ -184,7 +198,17 @@ def search_restaurants(
+             Restaurant.dishes.any(Dish.available == True)
+         )
+ 
+-    restaurants = query.offset(max(offset, 0)).limit(max(1, min(limit, 1000))).all()
++    start, size = max(offset, 0), max(1, min(limit, 1000))
++    distances = {}
++    if nearby:
++        for candidate in query.all():
++            distance = haversine_km(lat, lng, candidate.latitude, candidate.longitude)
++            if distance <= radius_km:
++                distances[candidate] = distance
++        # Paginate after the radius filter, nearest first.
++        restaurants = sorted(distances, key=distances.get)[start:start + size]
++    else:
++        restaurants = query.offset(start).limit(size).all()
+     results = []
+ 
+     for restaurant in restaurants:
+@@ -221,10 +245,8 @@ def search_restaurants(
+         if (restricted or veg is not None or max_price is not None or dish_cuisine or jain is not None) and not dishes:
+             continue
+ 
+-        eta = (
+-            restaurant.avg_prep_minutes
+-            + round(restaurant.distance_km * 3)
+-        )
++        distance_km = round(distances[restaurant], 2) if nearby else restaurant.distance_km
++        eta = restaurant.avg_prep_minutes + round(distance_km * 3)
+ 
+         results.append({
+             "id": restaurant.id,
+@@ -234,7 +256,7 @@ def search_restaurants(
+             "address": restaurant.address,
+             "rating": restaurant.rating,
+             "eta_minutes": eta,
+-            "distance_km": restaurant.distance_km,
++            "distance_km": distance_km,
+             "is_open": restaurant.is_open,
+             "image_url": restaurant.image_url or "",
+         })
+diff --git a/backend/app/core/geo.py b/backend/app/core/geo.py
+index 0094477..5c0ed68 100644
+--- a/backend/app/core/geo.py
++++ b/backend/app/core/geo.py
+@@ -16,6 +16,8 @@ def restaurant_location(restaurant):
+ 
+     The catalogue has no real coordinates. Replace this when it does.
+     """
++    if getattr(restaurant, "latitude", None) is not None and getattr(restaurant, "longitude", None) is not None:
++        return restaurant.latitude, restaurant.longitude
+     centre = CITY_CENTRES.get(restaurant.city)
+     if centre is None:
+         return None, None
+diff --git a/backend/app/core/geocoding.py b/backend/app/core/geocoding.py
+new file mode 100644
+index 0000000..8b35a33
+--- /dev/null
++++ b/backend/app/core/geocoding.py
+@@ -0,0 +1,75 @@
++"""Indian place search and reverse geocoding using Photon (OpenStreetMap data)."""
++import json
++import math
++import os
++from functools import lru_cache
++from urllib.parse import urlencode
++from urllib.request import Request, urlopen
++
++PHOTON_URL = os.getenv("PHOTON_URL", "https://photon.komoot.io").rstrip("/")
++INDIA_BBOX = "68.1,6.5,97.4,35.7"
++
++
++def haversine_km(lat1, lng1, lat2, lng2) -> float:
++    """Straight-line distance between two points."""
++    lat1, lng1, lat2, lng2 = map(math.radians, (lat1, lng1, lat2, lng2))
++    a = (math.sin((lat2 - lat1) / 2) ** 2
++         + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2)
++    return 6371.0 * 2 * math.asin(math.sqrt(a))
++
++
++def _request(path: str, params: dict) -> list:
++    request = Request(
++        f"{PHOTON_URL}{path}?{urlencode(params)}",
++        headers={"User-Agent": "Twiggy-Food-Ordering/1.0"},
++    )
++    with urlopen(request, timeout=8) as response:
++        return json.load(response).get("features", [])
++
++
++def _place(feature: dict) -> dict | None:
++    properties = feature.get("properties", {})
++    if properties.get("countrycode") != "IN":
++        return None
++    longitude, latitude = feature["geometry"]["coordinates"][:2]
++    name = properties.get("name") or properties.get("street") or ""
++    city = properties.get("city") or (
++        name if properties.get("type") == "city" else properties.get("county", "")
++    )
++    locality = properties.get("district") or properties.get("locality") or name
++    state = properties.get("state", "")
++    parts = []
++    for part in (name, locality, city, state):
++        if part and part not in parts:
++            parts.append(part)
++    return {
++        "label": ", ".join(parts),
++        "locality": locality,
++        "city": city,
++        "state": state,
++        "postal_code": properties.get("postcode", ""),
++        "latitude": latitude,
++        "longitude": longitude,
++    }
++
++
++@lru_cache(maxsize=500)
++def search_places(query: str) -> tuple:
++    features = _request("/api/", {"q": query, "limit": 15, "lang": "en", "bbox": INDIA_BBOX})
++    places, seen = [], set()
++    for feature in features:
++        place = _place(feature)
++        if place and place["label"] not in seen:
++            seen.add(place["label"])
++            places.append(place)
++    return tuple(places[:7])
++
++
++@lru_cache(maxsize=500)
++def reverse_place(latitude: float, longitude: float) -> dict | None:
++    for feature in _request("/reverse", {"lat": latitude, "lon": longitude, "lang": "en"}):
++        place = _place(feature)
++        if place:
++            # Keep the device position, not the position of the nearest named feature.
++            return {**place, "latitude": latitude, "longitude": longitude}
++    return None
+diff --git a/backend/app/data/templates/dishes.csv b/backend/app/data/templates/dishes.csv
+new file mode 100644
+index 0000000..bf744be
+--- /dev/null
++++ b/backend/app/data/templates/dishes.csv
+@@ -0,0 +1 @@
++restaurant_name,city,name,price,cuisine,is_veg,is_jain_friendly,allergens
+diff --git a/backend/app/data/templates/restaurants.csv b/backend/app/data/templates/restaurants.csv
+new file mode 100644
+index 0000000..9a87bd8
+--- /dev/null
++++ b/backend/app/data/templates/restaurants.csv
+@@ -0,0 +1 @@
++name,city,state,address,latitude,longitude,cuisine,rating,avg_prep_minutes,phone,delivery_pin_codes
+diff --git a/backend/app/main.py b/backend/app/main.py
+index e2076d9..abf67c1 100644
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -19,6 +19,9 @@ from pathlib import Path
+ # Existing commerce router
+ from backend.app.api.routes import router
+ 
++# Location router
++from backend.app.api.location_routes import router as location_router
++
+ # Customer authentication router
+ from backend.app.api.auth_routes import router as auth_router, eval_router
+ 
+@@ -94,6 +97,7 @@ app.add_middleware(
+ 
+ # Existing commerce routes
+ app.include_router(router)
++app.include_router(location_router)
+ 
+ # Customer authentication routes
+ app.include_router(auth_router)
+diff --git a/backend/app/models/entities.py b/backend/app/models/entities.py
+index dff2c85..d93335e 100644
+--- a/backend/app/models/entities.py
++++ b/backend/app/models/entities.py
+@@ -59,6 +59,21 @@ class User(Base):
+     )
+ 
+ 
++class SavedLocation(Base):
++    """The place a customer is browsing from. A new table, so no migration is needed."""
++
++    __tablename__ = "user_locations"
++
++    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
++    label = Column(String, nullable=False)
++    locality = Column(String, default="")
++    city = Column(String, default="")
++    state = Column(String, default="")
++    postal_code = Column(String, default="")
++    latitude = Column(Float, nullable=False)
++    longitude = Column(Float, nullable=False)
++
++
+ # --------------------------------------------------
+ # DELIVERY ADDRESS
+ # --------------------------------------------------
+diff --git a/backend/app/services/import_restaurants.py b/backend/app/services/import_restaurants.py
+new file mode 100644
+index 0000000..65b131c
+--- /dev/null
++++ b/backend/app/services/import_restaurants.py
+@@ -0,0 +1,76 @@
++"""Add restaurants you have verified yourself, with their real coordinates.
++
++    python -m backend.app.services.import_restaurants restaurants.csv dishes.csv
++
++Re-running updates rows with the same restaurant name and city.
++"""
++import csv
++import sys
++
++from backend.app.core.database import SessionLocal, init_db
++from backend.app.models.entities import DeliveryCoverage, Dish, Restaurant
++
++
++def _yes(value):
++    return value.strip().lower() in ("yes", "true", "1")
++
++
++def _rows(path):
++    with open(path, newline="", encoding="utf-8-sig") as handle:
++        return [{key: (value or "").strip() for key, value in row.items()} for row in csv.DictReader(handle)]
++
++
++def _find(db, name, city):
++    return db.query(Restaurant).filter(Restaurant.name == name, Restaurant.city == city).first()
++
++
++def import_files(db, restaurants_path, dishes_path):
++    for row in _rows(restaurants_path):
++        latitude, longitude = float(row["latitude"]), float(row["longitude"])
++        if not (6 <= latitude <= 38 and 68 <= longitude <= 98):
++            raise ValueError(f"{row['name']}: coordinates are outside India")
++        restaurant = _find(db, row["name"], row["city"]) or Restaurant(name=row["name"], city=row["city"])
++        if restaurant.id and restaurant.is_sample:
++            raise ValueError(f"{row['name']}: a sample restaurant already has this name")
++        restaurant.cuisine = row["cuisine"]
++        restaurant.address = row["address"]
++        restaurant.latitude, restaurant.longitude = latitude, longitude
++        restaurant.rating = float(row.get("rating") or 0)
++        restaurant.avg_prep_minutes = int(row.get("avg_prep_minutes") or 20)
++        restaurant.phone = row.get("phone", "")
++        restaurant.is_sample = False
++        db.add(restaurant)
++        db.flush()
++
++        pins = [pin.strip() for pin in row.get("delivery_pin_codes", "").split(";") if pin.strip()]
++        for pin in pins:
++            if not db.query(DeliveryCoverage).filter(DeliveryCoverage.postal_code == pin).first():
++                db.add(DeliveryCoverage(postal_code=pin, city=row["city"], state=row["state"]))
++                db.flush()
++
++    for row in _rows(dishes_path):
++        restaurant = _find(db, row["restaurant_name"], row["city"])
++        if not restaurant or restaurant.is_sample:
++            raise ValueError(f"No verified restaurant {row['restaurant_name']} in {row['city']}")
++        dish = db.query(Dish).filter(Dish.restaurant_id == restaurant.id, Dish.name == row["name"]).first()
++        dish = dish or Dish(restaurant_id=restaurant.id, name=row["name"])
++        dish.price = float(row["price"])
++        dish.cuisine = row["cuisine"]
++        dish.is_veg = _yes(row["is_veg"])
++        dish.is_jain_friendly = _yes(row["is_jain_friendly"])
++        if dish.is_jain_friendly and not dish.is_veg:
++            raise ValueError(f"{dish.name}: a Jain dish must be vegetarian")
++        dish.allergens = [a.strip() for a in row.get("allergens", "").split(";") if a.strip()]
++        dish.is_sample = False
++        db.add(dish)
++    db.commit()
++
++
++if __name__ == "__main__":
++    init_db()
++    session = SessionLocal()
++    try:
++        import_files(session, sys.argv[1], sys.argv[2])
++        print("Import complete.")
++    finally:
++        session.close()
+diff --git a/backend/app/tests/test_location.py b/backend/app/tests/test_location.py
+new file mode 100644
+index 0000000..6ea94ac
+--- /dev/null
++++ b/backend/app/tests/test_location.py
+@@ -0,0 +1,100 @@
++import tempfile
++import unittest
++from pathlib import Path
++from unittest.mock import patch
++from uuid import uuid4
++
++from fastapi.testclient import TestClient
++
++from backend.app.core import geocoding
++from backend.app.core.database import SessionLocal
++from backend.app.main import app
++from backend.app.services.import_restaurants import import_files
++
++# Test-only fixtures. These are not real businesses and are never seeded.
++HERE = (18.6725, 78.0941)
++KM = 1 / 111.195  # degrees of latitude per kilometre
++
++
++class LocationTests(unittest.TestCase):
++    @classmethod
++    def setUpClass(cls):
++        cls.client = TestClient(app)
++        cls.client.__enter__()
++        folder = Path(tempfile.mkdtemp())
++        restaurants = "name,city,state,address,latitude,longitude,cuisine,rating,avg_prep_minutes,phone,delivery_pin_codes\n"
++        dishes = "restaurant_name,city,name,price,cuisine,is_veg,is_jain_friendly,allergens\n"
++        for km, veg in ((0.5, "yes"), (2, "no"), (4, "yes"), (8, "yes"), (12, "yes")):
++            name = f"TEST {km}"
++            restaurants += f"{name},Nizamabad,Telangana,Test,{HERE[0] + km * KM},{HERE[1]},Test,4,20,,503001\n"
++            dishes += f"{name},Nizamabad,Meal {km},{int(km * 100)},Biryani,{veg},no,\n"
++        (folder / "r.csv").write_text(restaurants)
++        (folder / "d.csv").write_text(dishes)
++        db = SessionLocal()
++        import_files(db, folder / "r.csv", folder / "d.csv")
++        import_files(db, folder / "r.csv", folder / "d.csv")  # re-running must not duplicate
++        db.close()
++
++    @classmethod
++    def tearDownClass(cls):
++        cls.client.__exit__(None, None, None)
++
++    def names(self, **extra):
++        response = self.client.get("/api/restaurants", params={"lat": HERE[0], "lng": HERE[1], **extra})
++        self.assertEqual(response.status_code, 200, response.text)
++        return [r["name"] for r in response.json()["restaurants"]]
++
++    def test_each_radius(self):
++        all_names = ["TEST 0.5", "TEST 2", "TEST 4", "TEST 8", "TEST 12"]
++        for radius, count in ((1, 1), (3, 2), (5, 3), (10, 4)):
++            self.assertEqual(self.names(radius_km=radius), all_names[:count])
++        self.assertEqual(self.names(), all_names[:3])  # default 5 km
++
++    def test_filters_combine_with_location(self):
++        self.assertEqual(self.names(veg=True, max_price=300), ["TEST 0.5"])
++        self.assertEqual(self.names(dish_cuisine="Biryani", radius_km=10, veg=False), ["TEST 2"])
++        self.assertEqual(self.names(jain=True), [])
++
++    def test_city_search_still_works(self):
++        response = self.client.get("/api/restaurants", params={"city": "Hyderabad"})
++        self.assertGreater(response.json()["count"], 0)
++
++    def test_autocomplete_and_saved_location(self):
++        feature = {"properties": {"name": "Nizamabad", "type": "city", "state": "Telangana", "countrycode": "IN"},
++                   "geometry": {"coordinates": [HERE[1], HERE[0]]}}
++        with patch.object(geocoding, "_request", return_value=[feature]):
++            geocoding.search_places.cache_clear()
++            place = self.client.get("/api/locations/search", params={"q": "Niz"}).json()["places"][0]
++        self.assertEqual(place["label"], "Nizamabad, Telangana")
++        self.assertEqual(self.client.put("/api/me/location", json=place).status_code, 401)
++        token = self.client.post("/api/auth/register", json={
++            "name": "Asha", "email": f"{uuid4().hex}@example.com",
++            "password": "password123", "city": "Hyderabad",
++        }).json()["access_token"]
++        headers = {"Authorization": f"Bearer {token}"}
++        self.assertEqual(self.client.put("/api/me/location", json=place, headers=headers).status_code, 200)
++        self.assertEqual(self.client.get("/api/me/location", headers=headers).json()["location"]["city"], "Nizamabad")
++
++        # Order from an imported Nizamabad restaurant.
++        dish_id = None
++        found = self.client.get("/api/restaurants", params={"lat": HERE[0], "lng": HERE[1]}, headers=headers).json()
++        for restaurant in found["restaurants"]:
++            menu = self.client.get(f"/api/restaurants/{restaurant['id']}/menu", headers=headers).json()
++            items = menu.get("dishes") or menu.get("menu") or []
++            if items:
++                dish_id = items[0]["id"]
++                break
++        self.assertIsNotNone(dish_id)
++        added = self.client.post("/api/cart/items", json={"dish_id": dish_id, "quantity": 1}, headers=headers)
++        self.assertEqual(added.status_code, 200, added.text)
++        address = self.client.post("/api/addresses", json={
++            "recipient_name": "Asha", "phone": "9876543210", "address_line1": "1-2",
++            "address_line2": "Test Road", "city": "Nizamabad", "state": "Telangana", "postal_code": "503001",
++        }, headers=headers)
++        self.assertLess(address.status_code, 300, address.text)
++        preview = self.client.post("/api/orders/preview", json={"address_id": address.json()["id"]}, headers=headers)
++        self.assertEqual(preview.status_code, 200, preview.text)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/frontend/NearbyRestaurants.jsx b/frontend/NearbyRestaurants.jsx
+deleted file mode 100644
+index 5a49db1..0000000
+--- a/frontend/NearbyRestaurants.jsx
++++ /dev/null
+@@ -1,196 +0,0 @@
+-import { useEffect, useRef, useState } from 'react'
+-import L from 'leaflet'
+-import 'leaflet/dist/leaflet.css'
+-import { distanceKm, useLiveLocation } from '../geo'
+-
+-const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
+-// Search again only after moving this far, to go easy on the free OpenStreetMap server.
+-const REFETCH_KM = 0.25
+-const kinds = { restaurant: 'Restaurant', fast_food: 'Fast food', cafe: 'Cafe' }
+-
+-async function fetchPlaces({ lat, lng }, radiusKm, signal) {
+-  const query = `[out:json][timeout:25];
+-    nwr(around:${radiusKm * 1000},${lat},${lng})["amenity"~"^(restaurant|fast_food|cafe)$"]["name"];
+-    out center 1000;`
+-  const response = await fetch(OVERPASS_URL, {
+-    method: 'POST',
+-    body: new URLSearchParams({ data: query }),
+-    signal,
+-  })
+-  if (!response.ok) throw new Error('The map server is busy. Wait a moment and try again.')
+-  const { elements = [] } = await response.json()
+-  return elements.map((item) => {
+-    const tags = item.tags
+-    return {
+-      id: `${item.type}-${item.id}`,
+-      name: tags['name:en'] || tags.name,
+-      kind: kinds[tags.amenity],
+-      cuisine: (tags.cuisine || '').replace(/_/g, ' ').replace(/;/g, ', '),
+-      address: [tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', '),
+-      hours: tags.opening_hours || '',
+-      lat: item.lat ?? item.center.lat,
+-      lng: item.lon ?? item.center.lon,
+-    }
+-  })
+-}
+-
+-// Real restaurants around the device, anywhere OpenStreetMap has data.
+-function NearbyRestaurants({ search }) {
+-  const { position, error: locationError } = useLiveLocation(true)
+-  const [radius, setRadius] = useState(3)
+-  const [origin, setOrigin] = useState(null)
+-  const [attempt, setAttempt] = useState(0)
+-  const [result, setResult] = useState({ key: '', places: [], error: '' })
+-  const box = useRef(null)
+-  const layers = useRef(null)
+-
+-  if (position && (!origin || distanceKm(origin, position) > REFETCH_KM)) setOrigin(position)
+-
+-  const key = origin ? `${origin.lat},${origin.lng},${radius},${attempt}` : ''
+-  const loading = Boolean(key) && result.key !== key
+-
+-  useEffect(() => {
+-    if (!origin) return undefined
+-    const controller = new AbortController()
+-    const requestKey = `${origin.lat},${origin.lng},${radius},${attempt}`
+-    fetchPlaces(origin, radius, controller.signal)
+-      .then((places) => setResult({ key: requestKey, places, error: '' }))
+-      .catch((error) => {
+-        if (controller.signal.aborted) return
+-        const message = error instanceof TypeError ? 'Could not reach the map server. Check your connection.' : error.message
+-        setResult({ key: requestKey, places: [], error: message })
+-      })
+-    return () => controller.abort()
+-  }, [origin, radius, attempt])
+-
+-  const term = search.trim().toLowerCase()
+-  const visible = position
+-    ? result.places
+-        .map((place) => ({ ...place, awayKm: distanceKm(position, place) }))
+-        .filter((place) => `${place.name} ${place.cuisine} ${place.kind}`.toLowerCase().includes(term))
+-        .sort((a, b) => a.awayKm - b.awayKm)
+-        .slice(0, 60)
+-    : []
+-
+-  const hasPosition = Boolean(position)
+-
+-  useEffect(() => {
+-    if (!hasPosition) return undefined
+-    const map = L.map(box.current, { scrollWheelZoom: false })
+-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+-      attribution: '&copy; OpenStreetMap contributors',
+-      maxZoom: 19,
+-    }).addTo(map)
+-    layers.current = {
+-      map,
+-      pins: L.layerGroup().addTo(map),
+-      you: L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }),
+-      centred: false,
+-    }
+-    return () => {
+-      map.remove()
+-      layers.current = null
+-    }
+-  }, [hasPosition])
+-
+-  // Move the blue dot with the device. The view is centred once, so panning is not undone.
+-  useEffect(() => {
+-    const current = layers.current
+-    if (!current || !position) return
+-    current.you.setLatLng([position.lat, position.lng])
+-    if (!current.centred) {
+-      current.you.addTo(current.map)
+-      current.map.setView([position.lat, position.lng], 15)
+-      current.centred = true
+-    }
+-  }, [position])
+-
+-  useEffect(() => {
+-    const current = layers.current
+-    if (!current) return
+-    current.pins.clearLayers()
+-    visible.forEach((place) => {
+-      const label = document.createElement('span')
+-      label.textContent = place.name // text only: names come from public map data
+-      L.circleMarker([place.lat, place.lng], { radius: 6, color: '#2b1b3d', weight: 2, fillColor: '#ea580c', fillOpacity: 1 })
+-        .bindPopup(label)
+-        .addTo(current.pins)
+-    })
+-    // Redraw only when the results or filter change, not on every GPS tick.
+-  }, [result, term, hasPosition]) // eslint-disable-line react-hooks/exhaustive-deps
+-
+-  const recentre = () => layers.current?.map.setView([position.lat, position.lng], 15)
+-
+-  if (!position) {
+-    return (
+-      <p className="card rounded-2xl bg-white p-10 text-center" role="status">
+-        {locationError || 'Finding your location... Allow location access when your browser asks.'}
+-      </p>
+-    )
+-  }
+-
+-  return (
+-    <section className="pb-16">
+-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+-        <label className="font-semibold">
+-          Within{' '}
+-          <select value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="rounded-xl border bg-white p-2">
+-            <option value={1}>1 km</option>
+-            <option value={3}>3 km</option>
+-            <option value={5}>5 km</option>
+-            <option value={10}>10 km</option>
+-          </select>
+-        </label>
+-        <button type="button" onClick={recentre} className="pop rounded-full bg-white px-4 py-2 text-sm font-bold">
+-          Centre on me
+-        </button>
+-      </div>
+-
+-      <div ref={box} className="card relative z-0 h-80 w-full rounded-2xl" />
+-
+-      <p className="my-4 text-sm font-semibold text-stone-600" role="status">
+-        {loading ? 'Searching around you...' : result.error || locationError || `Showing ${visible.length} places, nearest first.`}
+-        {!loading && result.error && (
+-          <button type="button" onClick={() => setAttempt((value) => value + 1)} className="ml-3 font-bold text-orange-700 underline">
+-            Try again
+-          </button>
+-        )}
+-      </p>
+-
+-      {!loading && !result.error && visible.length === 0 && (
+-        <p className="card rounded-2xl bg-white p-8 text-center">
+-          No matching places found. Try a bigger distance or clear the search.
+-        </p>
+-      )}
+-
+-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+-        {visible.map((place) => (
+-          <li key={place.id} className="card flex flex-col rounded-2xl bg-white p-5">
+-            <h3 className="text-xl font-bold">{place.name}</h3>
+-            <p className="text-sm capitalize text-stone-500">{[place.kind, place.cuisine].filter(Boolean).join(', ')}</p>
+-            <p className="mt-2 font-bold text-orange-700">
+-              {place.awayKm < 1 ? `${Math.round(place.awayKm * 1000)} m` : `${place.awayKm.toFixed(1)} km`} away
+-            </p>
+-            {place.address && <p className="mt-2 text-xs text-stone-500">{place.address}</p>}
+-            {place.hours && <p className="mt-1 text-xs text-stone-500">Hours: {place.hours}</p>}
+-            <a
+-              href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+-              target="_blank"
+-              rel="noreferrer"
+-              className="pop mt-4 block rounded-full bg-orange-600 py-2 text-center font-bold text-white"
+-            >
+-              Get directions
+-            </a>
+-          </li>
+-        ))}
+-      </ul>
+-
+-      <p className="mt-6 text-xs text-stone-500">
+-        Restaurant data from OpenStreetMap, so some places may be missing or out of date. Your location
+-        is sent to OpenStreetMap services to run this search. Distances are in a straight line.
+-      </p>
+-    </section>
+-  )
+-}
+-
+-export default NearbyRestaurants
+diff --git a/frontend/Restaurants.jsx b/frontend/Restaurants.jsx
+deleted file mode 100644
+index c09d95a..0000000
+--- a/frontend/Restaurants.jsx
++++ /dev/null
+@@ -1,97 +0,0 @@
+-
+-import { useState } from 'react'
+-import NearbyRestaurants from '../components/NearbyRestaurants'
+-import RestaurantExplorer from '../components/RestaurantExplorer'
+-
+-const categories = [
+-  'All',
+-  'North Indian',
+-  'South Indian',
+-  'Chinese',
+-  'Pizza',
+-  'Biryani',
+-  'Healthy',
+-  'Desserts',
+-]
+-
+-function Restaurants({
+-  city,
+-  search,
+-  setSearch,
+-  selectedCategory,
+-  setSelectedCategory,
+-  diet,
+-}) {
+-  const [view, setView] = useState('order')
+-
+-  return (
+-    <div className="py-10">
+-      <section className="card rounded-3xl bg-[#ffb100] p-6">
+-        <h1 className="mt-2 text-3xl font-black md:text-4xl">
+-          Explore Restaurants
+-        </h1>
+-
+-        <p className="mt-3 ">
+-          Find your favourite restaurants and dishes in one place.
+-        </p>
+-
+-        <input
+-          type="text"
+-          value={search}
+-          onChange={(event) => setSearch(event.target.value)}
+-          placeholder="Search restaurants or cuisines..."
+-          className="mt-6 w-full rounded-full border-2 border-[#2b1b3d] bg-white px-5 py-4 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+-        />
+-      </section>
+-
+-      <div className="my-8 flex flex-wrap gap-3">
+-        {[['order', `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
+-          <button
+-            key={id}
+-            type="button"
+-            aria-pressed={view === id}
+-            onClick={() => setView(id)}
+-            className={`pop rounded-full px-5 py-3 font-bold ${view === id ? 'bg-orange-600 text-white' : 'bg-white'}`}
+-          >
+-            {label}
+-          </button>
+-        ))}
+-      </div>
+-
+-      {view === 'nearby' ? (
+-        <NearbyRestaurants search={search} />
+-      ) : (
+-        <>
+-          <section className="py-10">
+-            <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
+-
+-            <div className="mt-5 flex flex-wrap gap-3">
+-              {categories.map((category) => (
+-                <button
+-                  key={category}
+-                  onClick={() => setSelectedCategory(category)}
+-                  className={`pop rounded-full px-5 py-3 font-bold ${
+-                    selectedCategory === category
+-                      ? 'bg-orange-600 text-white'
+-                      : 'bg-white hover:bg-orange-100'
+-                  }`}
+-                >
+-                  {category}
+-                </button>
+-              ))}
+-            </div>
+-          </section>
+-
+-          <RestaurantExplorer
+-            city={city}
+-            search={search}
+-            selectedCategory={selectedCategory}
+-            diet={diet}
+-          />
+-        </>
+-      )}
+-    </div>
+-  )
+-}
+-
+-export default Restaurants
+diff --git a/frontend/live-nearby-restaurants.patch b/frontend/live-nearby-restaurants.patch
+deleted file mode 100644
+index 091d67b..0000000
+--- a/frontend/live-nearby-restaurants.patch
++++ /dev/null
+@@ -1,299 +0,0 @@
+-diff --git a/frontend/src/components/NearbyRestaurants.jsx b/frontend/src/components/NearbyRestaurants.jsx
+-new file mode 100644
+-index 0000000..5a49db1
+---- /dev/null
+-+++ b/frontend/src/components/NearbyRestaurants.jsx
+-@@ -0,0 +1,196 @@
+-+import { useEffect, useRef, useState } from 'react'
+-+import L from 'leaflet'
+-+import 'leaflet/dist/leaflet.css'
+-+import { distanceKm, useLiveLocation } from '../geo'
+-+
+-+const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
+-+// Search again only after moving this far, to go easy on the free OpenStreetMap server.
+-+const REFETCH_KM = 0.25
+-+const kinds = { restaurant: 'Restaurant', fast_food: 'Fast food', cafe: 'Cafe' }
+-+
+-+async function fetchPlaces({ lat, lng }, radiusKm, signal) {
+-+  const query = `[out:json][timeout:25];
+-+    nwr(around:${radiusKm * 1000},${lat},${lng})["amenity"~"^(restaurant|fast_food|cafe)$"]["name"];
+-+    out center 1000;`
+-+  const response = await fetch(OVERPASS_URL, {
+-+    method: 'POST',
+-+    body: new URLSearchParams({ data: query }),
+-+    signal,
+-+  })
+-+  if (!response.ok) throw new Error('The map server is busy. Wait a moment and try again.')
+-+  const { elements = [] } = await response.json()
+-+  return elements.map((item) => {
+-+    const tags = item.tags
+-+    return {
+-+      id: `${item.type}-${item.id}`,
+-+      name: tags['name:en'] || tags.name,
+-+      kind: kinds[tags.amenity],
+-+      cuisine: (tags.cuisine || '').replace(/_/g, ' ').replace(/;/g, ', '),
+-+      address: [tags['addr:street'], tags['addr:suburb'], tags['addr:city']].filter(Boolean).join(', '),
+-+      hours: tags.opening_hours || '',
+-+      lat: item.lat ?? item.center.lat,
+-+      lng: item.lon ?? item.center.lon,
+-+    }
+-+  })
+-+}
+-+
+-+// Real restaurants around the device, anywhere OpenStreetMap has data.
+-+function NearbyRestaurants({ search }) {
+-+  const { position, error: locationError } = useLiveLocation(true)
+-+  const [radius, setRadius] = useState(3)
+-+  const [origin, setOrigin] = useState(null)
+-+  const [attempt, setAttempt] = useState(0)
+-+  const [result, setResult] = useState({ key: '', places: [], error: '' })
+-+  const box = useRef(null)
+-+  const layers = useRef(null)
+-+
+-+  if (position && (!origin || distanceKm(origin, position) > REFETCH_KM)) setOrigin(position)
+-+
+-+  const key = origin ? `${origin.lat},${origin.lng},${radius},${attempt}` : ''
+-+  const loading = Boolean(key) && result.key !== key
+-+
+-+  useEffect(() => {
+-+    if (!origin) return undefined
+-+    const controller = new AbortController()
+-+    const requestKey = `${origin.lat},${origin.lng},${radius},${attempt}`
+-+    fetchPlaces(origin, radius, controller.signal)
+-+      .then((places) => setResult({ key: requestKey, places, error: '' }))
+-+      .catch((error) => {
+-+        if (controller.signal.aborted) return
+-+        const message = error instanceof TypeError ? 'Could not reach the map server. Check your connection.' : error.message
+-+        setResult({ key: requestKey, places: [], error: message })
+-+      })
+-+    return () => controller.abort()
+-+  }, [origin, radius, attempt])
+-+
+-+  const term = search.trim().toLowerCase()
+-+  const visible = position
+-+    ? result.places
+-+        .map((place) => ({ ...place, awayKm: distanceKm(position, place) }))
+-+        .filter((place) => `${place.name} ${place.cuisine} ${place.kind}`.toLowerCase().includes(term))
+-+        .sort((a, b) => a.awayKm - b.awayKm)
+-+        .slice(0, 60)
+-+    : []
+-+
+-+  const hasPosition = Boolean(position)
+-+
+-+  useEffect(() => {
+-+    if (!hasPosition) return undefined
+-+    const map = L.map(box.current, { scrollWheelZoom: false })
+-+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+-+      attribution: '&copy; OpenStreetMap contributors',
+-+      maxZoom: 19,
+-+    }).addTo(map)
+-+    layers.current = {
+-+      map,
+-+      pins: L.layerGroup().addTo(map),
+-+      you: L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }),
+-+      centred: false,
+-+    }
+-+    return () => {
+-+      map.remove()
+-+      layers.current = null
+-+    }
+-+  }, [hasPosition])
+-+
+-+  // Move the blue dot with the device. The view is centred once, so panning is not undone.
+-+  useEffect(() => {
+-+    const current = layers.current
+-+    if (!current || !position) return
+-+    current.you.setLatLng([position.lat, position.lng])
+-+    if (!current.centred) {
+-+      current.you.addTo(current.map)
+-+      current.map.setView([position.lat, position.lng], 15)
+-+      current.centred = true
+-+    }
+-+  }, [position])
+-+
+-+  useEffect(() => {
+-+    const current = layers.current
+-+    if (!current) return
+-+    current.pins.clearLayers()
+-+    visible.forEach((place) => {
+-+      const label = document.createElement('span')
+-+      label.textContent = place.name // text only: names come from public map data
+-+      L.circleMarker([place.lat, place.lng], { radius: 6, color: '#2b1b3d', weight: 2, fillColor: '#ea580c', fillOpacity: 1 })
+-+        .bindPopup(label)
+-+        .addTo(current.pins)
+-+    })
+-+    // Redraw only when the results or filter change, not on every GPS tick.
+-+  }, [result, term, hasPosition]) // eslint-disable-line react-hooks/exhaustive-deps
+-+
+-+  const recentre = () => layers.current?.map.setView([position.lat, position.lng], 15)
+-+
+-+  if (!position) {
+-+    return (
+-+      <p className="card rounded-2xl bg-white p-10 text-center" role="status">
+-+        {locationError || 'Finding your location... Allow location access when your browser asks.'}
+-+      </p>
+-+    )
+-+  }
+-+
+-+  return (
+-+    <section className="pb-16">
+-+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+-+        <label className="font-semibold">
+-+          Within{' '}
+-+          <select value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="rounded-xl border bg-white p-2">
+-+            <option value={1}>1 km</option>
+-+            <option value={3}>3 km</option>
+-+            <option value={5}>5 km</option>
+-+            <option value={10}>10 km</option>
+-+          </select>
+-+        </label>
+-+        <button type="button" onClick={recentre} className="pop rounded-full bg-white px-4 py-2 text-sm font-bold">
+-+          Centre on me
+-+        </button>
+-+      </div>
+-+
+-+      <div ref={box} className="card relative z-0 h-80 w-full rounded-2xl" />
+-+
+-+      <p className="my-4 text-sm font-semibold text-stone-600" role="status">
+-+        {loading ? 'Searching around you...' : result.error || locationError || `Showing ${visible.length} places, nearest first.`}
+-+        {!loading && result.error && (
+-+          <button type="button" onClick={() => setAttempt((value) => value + 1)} className="ml-3 font-bold text-orange-700 underline">
+-+            Try again
+-+          </button>
+-+        )}
+-+      </p>
+-+
+-+      {!loading && !result.error && visible.length === 0 && (
+-+        <p className="card rounded-2xl bg-white p-8 text-center">
+-+          No matching places found. Try a bigger distance or clear the search.
+-+        </p>
+-+      )}
+-+
+-+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+-+        {visible.map((place) => (
+-+          <li key={place.id} className="card flex flex-col rounded-2xl bg-white p-5">
+-+            <h3 className="text-xl font-bold">{place.name}</h3>
+-+            <p className="text-sm capitalize text-stone-500">{[place.kind, place.cuisine].filter(Boolean).join(', ')}</p>
+-+            <p className="mt-2 font-bold text-orange-700">
+-+              {place.awayKm < 1 ? `${Math.round(place.awayKm * 1000)} m` : `${place.awayKm.toFixed(1)} km`} away
+-+            </p>
+-+            {place.address && <p className="mt-2 text-xs text-stone-500">{place.address}</p>}
+-+            {place.hours && <p className="mt-1 text-xs text-stone-500">Hours: {place.hours}</p>}
+-+            <a
+-+              href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+-+              target="_blank"
+-+              rel="noreferrer"
+-+              className="pop mt-4 block rounded-full bg-orange-600 py-2 text-center font-bold text-white"
+-+            >
+-+              Get directions
+-+            </a>
+-+          </li>
+-+        ))}
+-+      </ul>
+-+
+-+      <p className="mt-6 text-xs text-stone-500">
+-+        Restaurant data from OpenStreetMap, so some places may be missing or out of date. Your location
+-+        is sent to OpenStreetMap services to run this search. Distances are in a straight line.
+-+      </p>
+-+    </section>
+-+  )
+-+}
+-+
+-+export default NearbyRestaurants
+-diff --git a/frontend/src/pages/Restaurants.jsx b/frontend/src/pages/Restaurants.jsx
+-index a7099a0..c09d95a 100644
+---- a/frontend/src/pages/Restaurants.jsx
+-+++ b/frontend/src/pages/Restaurants.jsx
+-@@ -1,4 +1,6 @@
+- 
+-+import { useState } from 'react'
+-+import NearbyRestaurants from '../components/NearbyRestaurants'
+- import RestaurantExplorer from '../components/RestaurantExplorer'
+- 
+- const categories = [
+-@@ -20,6 +22,8 @@ function Restaurants({
+-   setSelectedCategory,
+-   diet,
+- }) {
+-+  const [view, setView] = useState('order')
+-+
+-   return (
+-     <div className="py-10">
+-       <section className="card rounded-3xl bg-[#ffb100] p-6">
+-@@ -40,32 +44,52 @@ function Restaurants({
+-         />
+-       </section>
+- 
+--      <section className="py-10">
+--        <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
+-+      <div className="my-8 flex flex-wrap gap-3">
+-+        {[['order', `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
+-+          <button
+-+            key={id}
+-+            type="button"
+-+            aria-pressed={view === id}
+-+            onClick={() => setView(id)}
+-+            className={`pop rounded-full px-5 py-3 font-bold ${view === id ? 'bg-orange-600 text-white' : 'bg-white'}`}
+-+          >
+-+            {label}
+-+          </button>
+-+        ))}
+-+      </div>
+- 
+--        <div className="mt-5 flex flex-wrap gap-3">
+--          {categories.map((category) => (
+--            <button
+--              key={category}
+--              onClick={() => setSelectedCategory(category)}
+--              className={`pop rounded-full px-5 py-3 font-bold ${
+--                selectedCategory === category
+--                  ? 'bg-orange-600 text-white'
+--                  : 'bg-white hover:bg-orange-100'
+--              }`}
+--            >
+--              {category}
+--            </button>
+--          ))}
+--        </div>
+--      </section>
+-+      {view === 'nearby' ? (
+-+        <NearbyRestaurants search={search} />
+-+      ) : (
+-+        <>
+-+          <section className="py-10">
+-+            <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
+-+
+-+            <div className="mt-5 flex flex-wrap gap-3">
+-+              {categories.map((category) => (
+-+                <button
+-+                  key={category}
+-+                  onClick={() => setSelectedCategory(category)}
+-+                  className={`pop rounded-full px-5 py-3 font-bold ${
+-+                    selectedCategory === category
+-+                      ? 'bg-orange-600 text-white'
+-+                      : 'bg-white hover:bg-orange-100'
+-+                  }`}
+-+                >
+-+                  {category}
+-+                </button>
+-+              ))}
+-+            </div>
+-+          </section>
+- 
+--      <RestaurantExplorer
+--        city={city}
+--        search={search}
+--        selectedCategory={selectedCategory}
+--        diet={diet}
+--      />
+-+          <RestaurantExplorer
+-+            city={city}
+-+            search={search}
+-+            selectedCategory={selectedCategory}
+-+            diet={diet}
+-+          />
+-+        </>
+-+      )}
+-     </div>
+-   )
+- }
+diff --git a/frontend/src/components/LocationPicker.jsx b/frontend/src/components/LocationPicker.jsx
+new file mode 100644
+index 0000000..ed371c3
+--- /dev/null
++++ b/frontend/src/components/LocationPicker.jsx
+@@ -0,0 +1,97 @@
++import { useEffect, useState } from 'react'
++import { apiRequest } from '../api'
++
++// Choose where to browse from: device GPS, or search for any Indian place.
++function LocationPicker({ location, onChange }) {
++  const [text, setText] = useState('')
++  const [result, setResult] = useState({ query: '', places: [], error: '' })
++  const [status, setStatus] = useState('')
++  const query = text.trim()
++
++  useEffect(() => {
++    if (query.length < 3) return undefined
++    let cancelled = false
++    const timer = setTimeout(() => {
++      apiRequest(`/api/locations/search?q=${encodeURIComponent(query)}`)
++        .then(({ places }) => !cancelled && setResult({ query, places, error: '' }))
++        .catch((error) => !cancelled && setResult({ query, places: [], error: error.message }))
++    }, 400)
++    return () => {
++      cancelled = true
++      clearTimeout(timer)
++    }
++  }, [query])
++
++  async function choose(place) {
++    setText('')
++    onChange(place)
++    try {
++      await apiRequest('/api/me/location', { method: 'PUT', body: JSON.stringify(place) })
++      setStatus('')
++    } catch {
++      setStatus('Location selected, but it could not be saved to your profile.')
++    }
++  }
++
++  function locate() {
++    if (!navigator.geolocation) {
++      setStatus('GPS is not available. Search for your area instead.')
++      return
++    }
++    setStatus('Finding your location...')
++    navigator.geolocation.getCurrentPosition(
++      async ({ coords }) => {
++        try {
++          choose(await apiRequest(`/api/locations/reverse?lat=${coords.latitude}&lng=${coords.longitude}`))
++        } catch (error) {
++          setStatus(error.message)
++        }
++      },
++      () => setStatus('Could not get your location. Allow access, or search for your area instead.'),
++      { enableHighAccuracy: true, timeout: 15000 },
++    )
++  }
++
++  const current = query.length >= 3 && result.query === query
++
++  return (
++    <section className="card mb-6 rounded-2xl bg-white p-5">
++      <p className="font-bold">{location ? `📍 ${location.label}` : 'Where should we look?'}</p>
++      <div className="mt-3 flex flex-wrap gap-3">
++        <button type="button" onClick={locate} className="pop rounded-full bg-orange-600 px-5 py-3 font-bold text-white">
++          Use current location
++        </button>
++        <input
++          type="search"
++          value={text}
++          onChange={(event) => setText(event.target.value)}
++          placeholder="Search city or locality, e.g. Niz"
++          aria-label="Search city or locality"
++          className="min-w-0 flex-1 rounded-full border-2 border-[#2b1b3d] px-5 py-3"
++        />
++        {location && (
++          <button type="button" onClick={() => onChange(null)} className="text-sm font-bold text-orange-700 underline">
++            Back to city list
++          </button>
++        )}
++      </div>
++      {query.length >= 3 && !current && <p className="mt-3 text-sm">Searching...</p>}
++      {current && (
++        <ul className="mt-3 divide-y">
++          {result.places.map((place) => (
++            <li key={place.label}>
++              <button type="button" onClick={() => choose(place)} className="w-full py-3 text-left hover:bg-orange-50">
++                {place.label}
++              </button>
++            </li>
++          ))}
++          {result.places.length === 0 && <li className="py-3 text-sm">{result.error || 'No matching Indian places.'}</li>}
++        </ul>
++      )}
++      <p className="mt-2 text-sm text-red-700" role="status">{status}</p>
++      <p className="text-xs text-stone-500">Place search uses OpenStreetMap data through Photon.</p>
++    </section>
++  )
++}
++
++export default LocationPicker
+diff --git a/frontend/src/components/RestaurantExplorer.jsx b/frontend/src/components/RestaurantExplorer.jsx
+index e05914b..bcbe8da 100644
+--- a/frontend/src/components/RestaurantExplorer.jsx
++++ b/frontend/src/components/RestaurantExplorer.jsx
+@@ -6,6 +6,8 @@ import { CITY_RADIUS_KM, distanceKm, useLiveLocation } from '../geo'
+ 
+ function RestaurantExplorer({
+   city,
++  location,
++  radius,
+   search,
+   selectedCategory,
+   diet,
+@@ -30,6 +32,12 @@ function RestaurantExplorer({
+         limit: '200',
+       })
+ 
++      if (location) {
++        params.set('lat', location.latitude)
++        params.set('lng', location.longitude)
++        params.set('radius_km', radius)
++      }
++
+       if (selectedCategory !== 'All') {
+         params.set('dish_cuisine', selectedCategory)
+       }
+@@ -69,7 +77,7 @@ function RestaurantExplorer({
+     return () => {
+       cancelled = true
+     }
+-  }, [city, diet, maxPrice, minRating, selectedCategory, search])
++  }, [city, location, radius, diet, maxPrice, minRating, selectedCategory, search])
+ 
+   const [nearMe, setNearMe] = useState(false)
+   const { position, error: locationError } = useLiveLocation(nearMe)
+@@ -84,7 +92,7 @@ function RestaurantExplorer({
+   // Distances are worked out in the browser, so the location is not sent to Twiggy.
+   const centre = centres?.[city]
+   const inCity =
+-    position && centre && distanceKm(position, { lat: centre[0], lng: centre[1] }) <= CITY_RADIUS_KM
++    !location && position && centre && distanceKm(position, { lat: centre[0], lng: centre[1] }) <= CITY_RADIUS_KM
+ 
+   const visibleRestaurants = inCity
+     ? restaurants
+@@ -95,6 +103,8 @@ function RestaurantExplorer({
+         .sort((a, b) => a.awayKm - b.awayKm)
+     : restaurants
+ 
++  const place = location ? `within ${radius} km of you` : `in ${city}`
++
+   let locationStatus = ''
+   if (nearMe) {
+     if (locationError) locationStatus = locationError
+@@ -146,7 +156,7 @@ function RestaurantExplorer({
+       {/* RESULTS */}
+       <div className="mb-5 flex items-center justify-between">
+         <h3 className="text-xl font-bold">
+-          Restaurants in {city}
++          Restaurants {place}
+           <span className="block text-sm font-semibold text-stone-600">
+             Food preference: {dietLabels[diet]}
+           </span>
+@@ -159,6 +169,7 @@ function RestaurantExplorer({
+         </span>
+       </div>
+ 
++      {!location && (
+       <div className="mb-5">
+         <button
+           type="button"
+@@ -170,6 +181,7 @@ function RestaurantExplorer({
+         </button>
+         {locationStatus && <p className="mt-2 text-sm text-stone-600" role="status">{locationStatus}</p>}
+       </div>
++      )}
+ 
+       {loading && (
+         <div className="rounded-2xl bg-white p-10 text-center">
+@@ -186,8 +198,8 @@ function RestaurantExplorer({
+       {!loading && !error && visibleRestaurants.length === 0 && (
+         <div className="rounded-2xl bg-white p-10 text-center text-stone-500">
+           {selectedCategory === 'All'
+-            ? `No restaurants in ${city} match these filters.`
+-            : `No ${selectedCategory} dishes in ${city} match these filters. Try another category or select All.`}
++            ? `No orderable restaurants ${place} match these filters.`
++            : `No ${selectedCategory} dishes ${place} match these filters. Try another category or select All.`}
+         </div>
+       )}
+ 
+@@ -220,7 +232,8 @@ function RestaurantExplorer({
+ 
+                 <p className="mt-2 text-sm text-stone-500">
+                   {restaurant.city}
+-                  {restaurant.awayKm !== undefined && (
++                  {location && <b className="text-orange-700"> · {restaurant.distance_km} km away</b>}
++                  {!location && restaurant.awayKm !== undefined && (
+                     <b className="text-orange-700"> · {restaurant.awayKm.toFixed(1)} km from you</b>
+                   )}
+                 </p>
+diff --git a/frontend/src/pages/Restaurants.jsx b/frontend/src/pages/Restaurants.jsx
+index c09d95a..f0a2b9d 100644
+--- a/frontend/src/pages/Restaurants.jsx
++++ b/frontend/src/pages/Restaurants.jsx
+@@ -1,5 +1,7 @@
+ 
+-import { useState } from 'react'
++import { useEffect, useState } from 'react'
++import { apiRequest } from '../api'
++import LocationPicker from '../components/LocationPicker'
+ import NearbyRestaurants from '../components/NearbyRestaurants'
+ import RestaurantExplorer from '../components/RestaurantExplorer'
+ 
+@@ -23,6 +25,15 @@ function Restaurants({
+   diet,
+ }) {
+   const [view, setView] = useState('order')
++  const [location, setLocation] = useState(null)
++  const [radius, setRadius] = useState(5)
++
++  useEffect(() => {
++    apiRequest('/api/me/location')
++      // Do not overwrite a place picked while this was loading.
++      .then((result) => setLocation((chosen) => chosen ?? result.location))
++      .catch(() => {})
++  }, [])
+ 
+   return (
+     <div className="py-10">
+@@ -45,7 +56,7 @@ function Restaurants({
+       </section>
+ 
+       <div className="my-8 flex flex-wrap gap-3">
+-        {[['order', `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
++        {[['order', location ? 'Order nearby' : `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
+           <button
+             key={id}
+             type="button"
+@@ -62,6 +73,25 @@ function Restaurants({
+         <NearbyRestaurants search={search} />
+       ) : (
+         <>
++          <LocationPicker location={location} onChange={setLocation} />
++
++          {location && (
++            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Distance">
++              <span className="font-bold">Within</span>
++              {[1, 3, 5, 10].map((km) => (
++                <button
++                  key={km}
++                  type="button"
++                  aria-pressed={radius === km}
++                  onClick={() => setRadius(km)}
++                  className={`pop rounded-full px-4 py-2 font-bold ${radius === km ? 'bg-orange-600 text-white' : 'bg-white'}`}
++                >
++                  {km} km
++                </button>
++              ))}
++            </div>
++          )}
++
+           <section className="py-10">
+             <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
+ 
+@@ -84,6 +114,8 @@ function Restaurants({
+ 
+           <RestaurantExplorer
+             city={city}
++            location={location}
++            radius={radius}
+             search={search}
+             selectedCategory={selectedCategory}
+             diet={diet}

@@ -16,6 +16,8 @@ def restaurant_location(restaurant):
 
     The catalogue has no real coordinates. Replace this when it does.
     """
+    if getattr(restaurant, "latitude", None) is not None and getattr(restaurant, "longitude", None) is not None:
+        return restaurant.latitude, restaurant.longitude
     centre = CITY_CENTRES.get(restaurant.city)
     if centre is None:
         return None, None

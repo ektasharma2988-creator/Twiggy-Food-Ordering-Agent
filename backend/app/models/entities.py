@@ -59,6 +59,21 @@ class User(Base):
     )
 
 
+class SavedLocation(Base):
+    """The place a customer is browsing from. A new table, so no migration is needed."""
+
+    __tablename__ = "user_locations"
+
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    label = Column(String, nullable=False)
+    locality = Column(String, default="")
+    city = Column(String, default="")
+    state = Column(String, default="")
+    postal_code = Column(String, default="")
+    latitude = Column(Float, nullable=False)
+    longitude = Column(Float, nullable=False)
+
+
 # --------------------------------------------------
 # DELIVERY ADDRESS
 # --------------------------------------------------

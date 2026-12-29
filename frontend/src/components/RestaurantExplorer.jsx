@@ -6,6 +6,8 @@ import { CITY_RADIUS_KM, distanceKm, useLiveLocation } from '../geo'
 
 function RestaurantExplorer({
   city,
+  location,
+  radius,
   search,
   selectedCategory,
   diet,
@@ -29,6 +31,12 @@ function RestaurantExplorer({
         min_rating: minRating,
         limit: '200',
       })
+
+      if (location) {
+        params.set('lat', location.latitude)
+        params.set('lng', location.longitude)
+        params.set('radius_km', radius)
+      }
 
       if (selectedCategory !== 'All') {
         params.set('dish_cuisine', selectedCategory)
@@ -69,7 +77,7 @@ function RestaurantExplorer({
     return () => {
       cancelled = true
     }
-  }, [city, diet, maxPrice, minRating, selectedCategory, search])
+  }, [city, location, radius, diet, maxPrice, minRating, selectedCategory, search])
 
   const [nearMe, setNearMe] = useState(false)
   const { position, error: locationError } = useLiveLocation(nearMe)
@@ -84,7 +92,7 @@ function RestaurantExplorer({
   // Distances are worked out in the browser, so the location is not sent to Twiggy.
   const centre = centres?.[city]
   const inCity =
-    position && centre && distanceKm(position, { lat: centre[0], lng: centre[1] }) <= CITY_RADIUS_KM
+    !location && position && centre && distanceKm(position, { lat: centre[0], lng: centre[1] }) <= CITY_RADIUS_KM
 
   const visibleRestaurants = inCity
     ? restaurants
@@ -94,6 +102,8 @@ function RestaurantExplorer({
         }))
         .sort((a, b) => a.awayKm - b.awayKm)
     : restaurants
+
+  const place = location ? `within ${radius} km of you` : `in ${city}`
 
   let locationStatus = ''
   if (nearMe) {
@@ -146,7 +156,7 @@ function RestaurantExplorer({
       {/* RESULTS */}
       <div className="mb-5 flex items-center justify-between">
         <h3 className="text-xl font-bold">
-          Restaurants in {city}
+          Restaurants {place}
           <span className="block text-sm font-semibold text-stone-600">
             Food preference: {dietLabels[diet]}
           </span>
@@ -159,6 +169,7 @@ function RestaurantExplorer({
         </span>
       </div>
 
+      {!location && (
       <div className="mb-5">
         <button
           type="button"
@@ -170,6 +181,7 @@ function RestaurantExplorer({
         </button>
         {locationStatus && <p className="mt-2 text-sm text-stone-600" role="status">{locationStatus}</p>}
       </div>
+      )}
 
       {loading && (
         <div className="rounded-2xl bg-white p-10 text-center">
@@ -186,8 +198,8 @@ function RestaurantExplorer({
       {!loading && !error && visibleRestaurants.length === 0 && (
         <div className="rounded-2xl bg-white p-10 text-center text-stone-500">
           {selectedCategory === 'All'
-            ? `No restaurants in ${city} match these filters.`
-            : `No ${selectedCategory} dishes in ${city} match these filters. Try another category or select All.`}
+            ? `No orderable restaurants ${place} match these filters.`
+            : `No ${selectedCategory} dishes ${place} match these filters. Try another category or select All.`}
         </div>
       )}
 
@@ -220,7 +232,8 @@ function RestaurantExplorer({
 
                 <p className="mt-2 text-sm text-stone-500">
                   {restaurant.city}
-                  {restaurant.awayKm !== undefined && (
+                  {location && <b className="text-orange-700"> · {restaurant.distance_km} km away</b>}
+                  {!location && restaurant.awayKm !== undefined && (
                     <b className="text-orange-700"> · {restaurant.awayKm.toFixed(1)} km from you</b>
                   )}
                 </p>
