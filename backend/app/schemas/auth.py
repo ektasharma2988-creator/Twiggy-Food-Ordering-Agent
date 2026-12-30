@@ -2,6 +2,7 @@
 from backend.app.core.cities import SUPPORTED_CITIES, normalize_city
 from pydantic import field_validator, BaseModel, Field, ConfigDict, EmailStr
 from typing import Optional, Literal
+from backend.app.schemas.location import LocationIn
 
 
 # --------------------------------------------------
@@ -20,12 +21,8 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
-    city: str
-
-    @field_validator("city")
-    @classmethod
-    def supported_city(cls, value):
-        return require_supported_city(value)
+    # Chosen on the sign-up page. The city is worked out from it.
+    location: LocationIn
 
     diet: Literal["veg", "nonveg", "jain", "none"] = "veg"
 

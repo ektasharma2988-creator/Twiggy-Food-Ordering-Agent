@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from typing import Literal
 
 from backend.app.core.database import get_db
+from backend.app.core.location import store_location
 from backend.app.core.security import (
     hash_password,
     verify_password,
@@ -166,7 +167,6 @@ def register_customer(
         name=request.name.strip(),
         email=normalized_email,
         password_hash=hash_password(request.password),
-        city=request.city.strip(),
         diet=request.diet,
         allergens=request.allergens,
         budget=request.budget,
@@ -176,6 +176,7 @@ def register_customer(
 
     try:
         db.add(customer)
+        store_location(db, customer, request.location)
         db.commit()
         db.refresh(customer)
 

@@ -26,7 +26,7 @@ class DemoAndTrackingTests(unittest.TestCase):
     def customer(self):
         token = self.client.post("/api/auth/register", json={
             "name": "Asha", "email": f"{uuid4().hex}@example.com", "password": "password123",
-            "city": "Hyderabad", "diet": "none",
+            "location": {"label": "Hyderabad, Telangana", "city": "Hyderabad", "latitude": 17.385, "longitude": 78.4867}, "diet": "none",
         }).json()["access_token"]
         return {"Authorization": f"Bearer {token}"}
 

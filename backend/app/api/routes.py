@@ -170,6 +170,7 @@ def search_restaurants(
     lat: float | None = Query(default=None, ge=-90, le=90),
     lng: float | None = Query(default=None, ge=-180, le=180),
     radius_km: float = Query(default=5, gt=0, le=10),
+    include_city: bool = False,
     db: Session = Depends(get_db),
     user: User | None = Depends(get_optional_user)
 ):
@@ -180,13 +181,7 @@ def search_restaurants(
     diet = user.diet if user else None
     restricted = diet in ("veg", "jain")
     query = db.query(Restaurant)
-    if nearby:
-        # Sample city restaurants have no position; see is_located.
-        query = query.filter(
-            Restaurant.latitude.isnot(None),
-            Restaurant.longitude.isnot(None),
-        )
-    else:
+    if not nearby:
         query = query.filter(Restaurant.city.ilike(f"%{city}%"))
 
     if cuisine:
@@ -229,14 +224,18 @@ def search_restaurants(
     start, size = max(offset, 0), max(1, min(limit, 1000))
     distances = {}
     if nearby:
-        for candidate in query.all():
-            if not is_located(candidate):
-                continue
-            distance = haversine_km(lat, lng, candidate.latitude, candidate.longitude)
-            if distance <= radius_km:
-                distances[candidate] = distance
+        # With include_city, the city's restaurants that have no verified
+        # position follow the measured ones. Other cities never do.
+        unmeasured = []
+        for candidate in query.order_by(Restaurant.id).all():
+            if is_located(candidate):
+                distance = haversine_km(lat, lng, candidate.latitude, candidate.longitude)
+                if distance <= radius_km:
+                    distances[candidate] = distance
+            elif include_city and (candidate.city or "").strip().lower() == city.lower():
+                unmeasured.append(candidate)
         # Paginate after the radius filter, nearest first.
-        restaurants = sorted(distances, key=distances.get)[start:start + size]
+        restaurants = (sorted(distances, key=distances.get) + unmeasured)[start:start + size]
     else:
         restaurants = query.offset(start).limit(size).all()
     results = []
@@ -275,8 +274,12 @@ def search_restaurants(
         if (restricted or veg is not None or max_price is not None or dish_cuisine or jain is not None) and not dishes:
             continue
 
-        distance_km = round(distances[restaurant], 2) if nearby else restaurant.distance_km
-        eta = restaurant.avg_prep_minutes + round(distance_km * 3)
+        if not nearby:
+            distance_km = restaurant.distance_km
+        else:
+            distance_km = round(distances[restaurant], 2) if restaurant in distances else None
+        # With no known distance this is the preparation time only.
+        eta = restaurant.avg_prep_minutes + round((distance_km or 0) * 3)
 
         results.append({
             "id": restaurant.id,

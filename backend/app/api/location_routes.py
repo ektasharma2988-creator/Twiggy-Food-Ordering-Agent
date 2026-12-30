@@ -1,26 +1,14 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from backend.app.api.auth_routes import get_current_user
 from backend.app.core import geocoding
 from backend.app.core.database import get_db
+from backend.app.core.location import FIELDS, serving_city, store_location
 from backend.app.models.entities import SavedLocation, User
+from backend.app.schemas.location import LocationIn
 
 router = APIRouter(prefix="/api", tags=["Location"])
-
-FIELDS = ("label", "locality", "city", "state", "postal_code", "latitude", "longitude")
-
-
-class LocationIn(BaseModel):
-    label: str = Field(min_length=1, max_length=300)
-    locality: str = Field(default="", max_length=150)
-    city: str = Field(default="", max_length=100)
-    state: str = Field(default="", max_length=100)
-    postal_code: str = Field(default="", max_length=10)
-    latitude: float = Field(ge=6, le=38)
-    longitude: float = Field(ge=68, le=98)
-
 
 @router.get("/locations/search")
 def search_locations(q: str = Query(min_length=3, max_length=100)):
@@ -44,16 +32,9 @@ def reverse_location(lat: float = Query(ge=6, le=38), lng: float = Query(ge=68, 
 @router.get("/me/location")
 def get_saved_location(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     saved = db.get(SavedLocation, user.id)
-    return {"location": {field: getattr(saved, field) for field in FIELDS} if saved else None}
-
-
-@router.delete("/me/location")
-def clear_location(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    saved = db.get(SavedLocation, user.id)
-    if saved:
-        db.delete(saved)
-        db.commit()
-    return {"location": None}
+    if not saved:
+        return {"location": None, "city": None}
+    return {"location": {field: getattr(saved, field) for field in FIELDS}, "city": serving_city(saved)}
 
 
 @router.put("/me/location")
@@ -62,9 +43,6 @@ def save_location(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    saved = db.get(SavedLocation, user.id) or SavedLocation(user_id=user.id)
-    for field in FIELDS:
-        setattr(saved, field, getattr(payload, field))
-    db.add(saved)
+    store_location(db, user, payload)
     db.commit()
-    return {"location": payload.model_dump()}
+    return {"location": payload.model_dump(), "city": user.city}

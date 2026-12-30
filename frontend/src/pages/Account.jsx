@@ -1,62 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Navigate, useSearchParams } from 'react-router-dom'
-import { apiRequest } from '../api'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { dietLabels } from '../diet'
 
-function Account({ user, onLogout, onUserChange }) {
-  const [cities, setCities] = useState([])
-  const [cityError, setCityError] = useState('')
-  const [citiesLoading, setCitiesLoading] = useState(true)
-
+function Account({ user, place, onLogout }) {
   const [searchParams] = useSearchParams()
   const trackConfirmationId = searchParams.get('track')
-
-  // Load all supported cities
-  useEffect(() => {
-    let cancelled = false
-
-    async function loadCities() {
-      try {
-        const result = await apiRequest('/api/cities')
-
-        if (!cancelled) {
-          setCities(Array.isArray(result.cities) ? result.cities : [])
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setCityError(error.message || 'Unable to load cities.')
-        }
-      } finally {
-        if (!cancelled) {
-          setCitiesLoading(false)
-        }
-      }
-    }
-
-    loadCities()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  // Save selected city
-  async function saveCity(city) {
-    if (!city || city === user?.city) return
-
-    setCityError('')
-
-    try {
-      const updatedUser = await apiRequest('/api/auth/me', {
-        method: 'PUT',
-        body: JSON.stringify({ city }),
-      })
-
-      onUserChange(updatedUser)
-    } catch (error) {
-      setCityError(error.message || 'Unable to update city.')
-    }
-  }
 
   // Old tracking links now open the tracking page.
   if (trackConfirmationId) {
@@ -107,51 +54,19 @@ function Account({ user, onLogout, onUserChange }) {
             </p>
           </div>
 
-          {/* City Dropdown */}
+          {/* Location, changed only on the login page */}
           <div className="rounded-xl bg-orange-50 p-5">
             <p className="text-sm font-semibold text-stone-500">
-              City
+              Location
             </p>
 
             <p className="mt-1 text-lg font-bold">
-              {user?.city || 'Not selected'}
+              {place?.location?.label || 'Not selected'}
             </p>
 
-            <label className="mb-2 mt-4 block text-sm font-semibold text-stone-600">
-              Select Your City
-            </label>
-
-            <select
-              aria-label="Select your city"
-              value={user?.city || ''}
-              onChange={(event) => saveCity(event.target.value)}
-              disabled={citiesLoading || cities.length === 0}
-              className="w-full rounded-xl border border-orange-200 bg-white p-3 outline-none focus:border-orange-500 disabled:opacity-60"
-            >
-              <option value="" disabled>
-                {citiesLoading
-                  ? 'Loading cities...'
-                  : 'Choose your city'}
-              </option>
-
-              {cities.map((city) => (
-                <option key={city} value={city}>
-                  {city}
-                </option>
-              ))}
-            </select>
-
-            {cityError && (
-              <p className="mt-2 text-sm text-red-700">
-                {cityError}
-              </p>
-            )}
-
-            {!citiesLoading && cities.length === 0 && !cityError && (
-              <p className="mt-2 text-sm text-stone-500">
-                No cities are currently available.
-              </p>
-            )}
+            <Link to="/login" className="mt-2 inline-block text-sm font-bold text-orange-700 underline">
+              Change it on the login page
+            </Link>
           </div>
 
           {/* Food Preference */}

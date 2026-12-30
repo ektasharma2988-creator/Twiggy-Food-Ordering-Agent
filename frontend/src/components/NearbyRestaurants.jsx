@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import { distanceKm, useLiveLocation } from '../geo'
+import { addTiles } from '../map'
+import { distanceKm } from '../geo'
 
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter'
-// Search again only after moving this far, to go easy on the free OpenStreetMap server.
-const REFETCH_KM = 0.25
 const kinds = { restaurant: 'Restaurant', fast_food: 'Fast food', cafe: 'Cafe' }
 
 async function fetchPlaces({ lat, lng }, radiusKm, signal) {
@@ -34,26 +33,33 @@ async function fetchPlaces({ lat, lng }, radiusKm, signal) {
   })
 }
 
-// Real restaurants around the device, anywhere OpenStreetMap has data.
-function NearbyRestaurants({ search }) {
-  const { position, error: locationError } = useLiveLocation(true)
-  const [radius, setRadius] = useState(3)
-  const [origin, setOrigin] = useState(null)
+// How OpenStreetMap tags the app's cuisine categories.
+const categoryTags = {
+  'North Indian': /north indian|punjabi|mughlai|tandoor/i,
+  'South Indian': /south indian|andhra|udupi|tamil|kerala|dosa/i,
+  Chinese: /chinese/i,
+  Pizza: /pizza/i,
+  Biryani: /biryani/i,
+  Healthy: /salad|healthy|juice/i,
+  Desserts: /dessert|ice cream|sweet|bakery|cake/i,
+}
+
+// Real restaurants around the saved location, anywhere OpenStreetMap has data.
+function NearbyRestaurants({ origin, radius, search, category }) {
+  const lat = origin.latitude
+  const lng = origin.longitude
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState({ key: '', places: [], error: '' })
   const box = useRef(null)
   const layers = useRef(null)
 
-  if (position && (!origin || distanceKm(origin, position) > REFETCH_KM)) setOrigin(position)
-
-  const key = origin ? `${origin.lat},${origin.lng},${radius},${attempt}` : ''
-  const loading = Boolean(key) && result.key !== key
+  const key = `${lat},${lng},${radius},${attempt}`
+  const loading = result.key !== key
 
   useEffect(() => {
-    if (!origin) return undefined
     const controller = new AbortController()
-    const requestKey = `${origin.lat},${origin.lng},${radius},${attempt}`
-    fetchPlaces(origin, radius, controller.signal)
+    const requestKey = `${lat},${lng},${radius},${attempt}`
+    fetchPlaces({ lat, lng }, radius, controller.signal)
       .then((places) => setResult({ key: requestKey, places, error: '' }))
       .catch((error) => {
         if (controller.signal.aborted) return
@@ -61,49 +67,27 @@ function NearbyRestaurants({ search }) {
         setResult({ key: requestKey, places: [], error: message })
       })
     return () => controller.abort()
-  }, [origin, radius, attempt])
+  }, [lat, lng, radius, attempt])
 
   const term = search.trim().toLowerCase()
-  const visible = position
-    ? result.places
-        .map((place) => ({ ...place, awayKm: distanceKm(position, place) }))
-        .filter((place) => `${place.name} ${place.cuisine} ${place.kind}`.toLowerCase().includes(term))
-        .sort((a, b) => a.awayKm - b.awayKm)
-        .slice(0, 60)
-    : []
-
-  const hasPosition = Boolean(position)
+  const visible = (loading ? [] : result.places)
+    .map((place) => ({ ...place, awayKm: distanceKm({ lat, lng }, place) }))
+    .filter((place) => place.awayKm <= radius)
+    .filter((place) => `${place.name} ${place.cuisine} ${place.kind}`.toLowerCase().includes(term))
+    .filter((place) => !categoryTags[category] || categoryTags[category].test(`${place.name} ${place.cuisine}`))
+    .sort((a, b) => a.awayKm - b.awayKm)
+    .slice(0, 60)
 
   useEffect(() => {
-    if (!hasPosition) return undefined
-    const map = L.map(box.current, { scrollWheelZoom: false })
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map)
-    layers.current = {
-      map,
-      pins: L.layerGroup().addTo(map),
-      you: L.circleMarker([0, 0], { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }),
-      centred: false,
-    }
+    const map = L.map(box.current, { scrollWheelZoom: false }).setView([lat, lng], 14)
+    addTiles(map)
+    L.circleMarker([lat, lng], { radius: 9, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map)
+    layers.current = { pins: L.layerGroup().addTo(map) }
     return () => {
       map.remove()
       layers.current = null
     }
-  }, [hasPosition])
-
-  // Move the blue dot with the device. The view is centred once, so panning is not undone.
-  useEffect(() => {
-    const current = layers.current
-    if (!current || !position) return
-    current.you.setLatLng([position.lat, position.lng])
-    if (!current.centred) {
-      current.you.addTo(current.map)
-      current.map.setView([position.lat, position.lng], 15)
-      current.centred = true
-    }
-  }, [position])
+  }, [lat, lng])
 
   useEffect(() => {
     const current = layers.current
@@ -117,39 +101,20 @@ function NearbyRestaurants({ search }) {
         .addTo(current.pins)
     })
     // Redraw only when the results or filter change, not on every GPS tick.
-  }, [result, term, hasPosition]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const recentre = () => layers.current?.map.setView([position.lat, position.lng], 15)
-
-  if (!position) {
-    return (
-      <p className="card rounded-2xl bg-white p-10 text-center" role="status">
-        {locationError || 'Finding your location... Allow location access when your browser asks.'}
-      </p>
-    )
-  }
+  }, [result, term, category, loading, lat, lng]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <section className="pb-16">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <label className="font-semibold">
-          Within{' '}
-          <select value={radius} onChange={(event) => setRadius(Number(event.target.value))} className="rounded-xl border bg-white p-2">
-            <option value={1}>1 km</option>
-            <option value={3}>3 km</option>
-            <option value={5}>5 km</option>
-            <option value={10}>10 km</option>
-          </select>
-        </label>
-        <button type="button" onClick={recentre} className="pop rounded-full bg-white px-4 py-2 text-sm font-bold">
-          Centre on me
-        </button>
-      </div>
+      <h3 className="text-xl font-bold">More places around you</h3>
+      <p className="mb-4 text-sm text-stone-600">
+        From OpenStreetMap. These cannot be ordered on Twiggy and have no ratings or delivery times.
+        Budget and food preference filters do not apply to them.
+      </p>
 
       <div ref={box} className="card relative z-0 h-80 w-full rounded-2xl" />
 
       <p className="my-4 text-sm font-semibold text-stone-600" role="status">
-        {loading ? 'Searching around you...' : result.error || locationError || `Showing ${visible.length} places, nearest first.`}
+        {loading ? 'Searching around you...' : result.error || `Showing ${visible.length} places, nearest first.`}
         {!loading && result.error && (
           <button type="button" onClick={() => setAttempt((value) => value + 1)} className="ml-3 font-bold text-orange-700 underline">
             Try again

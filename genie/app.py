@@ -9,7 +9,12 @@ from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 
+from sqlalchemy.orm import Session
+
 from backend.app.api.auth_routes import get_optional_user
+from backend.app.core.database import get_db
+from backend.app.core.location import serving_city
+from backend.app.models.entities import SavedLocation
 from backend.app.core.cities import city_mentioned, normalize_city
 from backend.app.core.diet import dish_allowed
 
@@ -83,11 +88,9 @@ async def speech_to_text(audio: UploadFile = File(...)):
 
 class ChatRequest(BaseModel):
     message: str
-    # The place the customer is browsing from, if they picked one.
-    lat: float | None = Field(default=None, ge=-90, le=90)
-    lng: float | None = Field(default=None, ge=-180, le=180)
+    # Filters chosen on the restaurants page. The place comes from the account.
     radius_km: float = Field(default=5, gt=0, le=10)
-    place: str = Field(default="", max_length=300)
+    cuisine: str = Field(default="", max_length=50)
 
 
 class ChatResponse(BaseModel):
@@ -102,6 +105,26 @@ def chat_city(message, user):
     """A city named in the message wins, then the customer's saved city."""
     saved = (normalize_city(user.city) or user.city) if user else None
     return city_mentioned(message) or saved or DEFAULT_CITY
+
+
+def chat_area(message, user, saved, radius_km):
+    """The city to search, and the distance filter when it is the customer's own.
+
+    Another city is searched only when the message names one.
+    """
+    if saved is None:
+        return chat_city(message, user), None
+    home = serving_city(saved)
+    named = city_mentioned(message)
+    if named and named.lower() != home.lower():
+        return named, None
+    return home, {
+        "lat": saved.latitude,
+        "lng": saved.longitude,
+        "radius_km": radius_km,
+        "city": home,
+        "include_city": True,
+    }
 
 
 SYSTEM_INSTRUCTION = """
@@ -223,7 +246,10 @@ def compact_context(data):
         lines.append(
             f"\n{restaurant['name']} (restaurant id {restaurant['id']}, "
             f"{restaurant['city']}, {restaurant['cuisine']}, "
-            f"rating {restaurant['rating']}, {restaurant['eta_minutes']} min)"
+            f"rating {restaurant['rating']}, {restaurant['eta_minutes']} min"
+            f"{', DEMO restaurant' if restaurant.get('is_demo') else ''}"
+            + (f", {restaurant['distance_km']} km away)" if restaurant.get("distance_km") is not None
+               else ", distance not verified)")
         )
         for dish in restaurant["menu_details"]["menu"]:
             if not dish["available"]:
@@ -256,7 +282,11 @@ def genie_home():
 
 # Genie AI chat endpoint
 @router.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest, user=Depends(get_optional_user)):
+def chat(
+    request: ChatRequest,
+    user=Depends(get_optional_user),
+    db: Session = Depends(get_db),
+):
 
     if not request.message.strip():
         raise HTTPException(status_code=400, detail="Please enter a message.")
@@ -264,13 +294,11 @@ def chat(request: ChatRequest, user=Depends(get_optional_user)):
     gemini = require_client()
 
     # Step 1: Fetch actual Twiggy database records
-    city = chat_city(request.message, user)
-    near = None
-    # A city named in the message wins over the picked location.
-    if request.lat is not None and request.lng is not None and not city_mentioned(request.message):
-        near = {"lat": request.lat, "lng": request.lng, "radius_km": request.radius_km}
-        city = f"within {request.radius_km:g} km of {request.place or 'your location'}"
+    saved = db.get(SavedLocation, user.id) if user else None
+    city, near = chat_area(request.message, user, saved, request.radius_km)
     twiggy_data = apply_preferences(get_twiggy_data(city, near), user)
+    if near:
+        city = f"within {request.radius_km:g} km of {saved.label}, plus unmeasured listings in {city}"
 
     # Step 2: Prepare real database context
     database_context = compact_context(twiggy_data)
@@ -286,7 +314,13 @@ def chat(request: ChatRequest, user=Depends(get_optional_user)):
                     f"\nThe customer's saved food preference is {DIET_LABELS.get(user.diet, user.diet)}. "
                     "Dishes that break it, or contain their listed allergens, have been removed. "
                     "Never suggest a dish that is not in the data."
+                    f"\nTheir budget is Rs {user.budget}."
                     if user else ""
+                )
+                + (
+                    f"\nThey selected the {request.cuisine} cuisine filter. Keep to it "
+                    "unless this message asks for something else."
+                    if request.cuisine and request.cuisine != "All" else ""
                 )
                 + "\n\nREAL TWIGGY DATABASE DATA:\n"
                 + database_context

@@ -10,7 +10,6 @@ import {
 } from 'react-router-dom'
 
 import Doodle from './components/Doodle'
-import AuthModal from './components/AuthModal'
 import RestaurantMenuModal from './components/RestaurantMenuModal'
 
 import Home from './pages/Home'
@@ -20,6 +19,7 @@ import Account from './pages/Account'
 import Cart from './pages/Cart'
 import Track from './pages/Track'
 import Staff from './pages/Staff'
+import Login from './pages/Login'
 
 import { apiRequest, clearSession } from './api'
 
@@ -29,7 +29,8 @@ function App() {
 
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
-  const [authMode, setAuthMode] = useState(null)
+  // The saved location: undefined until loaded, then { location, city }.
+  const [place, setPlace] = useState(undefined)
 
   const [user, setUser] = useState(null)
   const [sessionLoading, setSessionLoading] = useState(true)
@@ -61,6 +62,7 @@ function App() {
 
       try {
         const profile = await apiRequest('/api/auth/me')
+        setPlace(await apiRequest('/api/me/location').catch(() => ({ location: null })))
 
         setUser(profile)
         localStorage.setItem('twiggy_user', JSON.stringify(profile))
@@ -109,11 +111,30 @@ function App() {
     }
   }, [user])
 
+  // Keep the label so the login page can show it after logout.
+  function handlePlaceSaved(saved) {
+    setPlace(saved)
+    try {
+      if (saved.location) localStorage.setItem('twiggy_last_place', saved.location.label)
+    } catch {
+      // Storage is only a convenience; the account holds the location.
+    }
+    if (saved.city) setUser((current) => current && { ...current, city: saved.city })
+  }
+
   // Successful login or signup
-  function handleAuthSuccess(loggedInUser) {
+  async function handleAuthSuccess(loggedInUser, newPlace) {
+    let saved
+    try {
+      saved = newPlace
+        ? await apiRequest('/api/me/location', { method: 'PUT', body: JSON.stringify(newPlace) })
+        : await apiRequest('/api/me/location')
+    } catch {
+      saved = { location: null }
+    }
     setUser(loggedInUser)
-    setAuthMode(null)
-    navigate('/restaurants')
+    handlePlaceSaved(saved)
+    navigate(saved.location ? '/restaurants' : '/login')
   }
 
   // Logout
@@ -121,6 +142,7 @@ function App() {
     clearSession()
 
     setUser(null)
+    setPlace(undefined)
     setSelectedRestaurant(null)
 
     setSearch('')
@@ -135,7 +157,6 @@ function App() {
     ])
 
     setGenieError('')
-    setAuthMode(null)
 
     navigate('/')
   }
@@ -158,20 +179,14 @@ function App() {
     setGenieLoading(true)
 
     try {
-      // Search around the place picked on the restaurants page, if any.
-      const { location } = await apiRequest('/api/me/location')
-      const near = location
-        ? {
-            lat: location.latitude,
-            lng: location.longitude,
-            place: location.label,
-            radius_km: Number(localStorage.getItem('twiggy_radius')) || 5,
-          }
-        : {}
-
+      // Genie reads the saved location from the account.
       const response = await apiRequest('/genie/chat', {
         method: 'POST',
-        body: JSON.stringify({ message, ...near }),
+        body: JSON.stringify({
+          message,
+          radius_km: Number(localStorage.getItem('twiggy_radius')) || 5,
+          cuisine: selectedCategory,
+        }),
       })
 
       setGenieMessages((previous) => [
@@ -255,7 +270,7 @@ function App() {
             {user ? (
               <>
                 <span className="rounded-full bg-orange-100 px-3 py-1 text-sm font-bold text-orange-700">
-                  📍 {user.city}
+                  📍 {place?.location?.locality && place.location.locality !== user.city ? `${place.location.locality}, ` : ''}{user.city}
                 </span>
 
                 <span className="hidden font-semibold sm:inline">
@@ -272,14 +287,14 @@ function App() {
             ) : (
               <>
                 <button
-                  onClick={() => setAuthMode('login')}
+                  onClick={() => navigate('/login')}
                   className="pop rounded-full bg-white px-4 py-2 font-bold"
                 >
                   Login
                 </button>
 
                 <button
-                  onClick={() => setAuthMode('signup')}
+                  onClick={() => navigate('/signup')}
                   className="pop rounded-full bg-orange-600 px-4 py-2 font-bold text-white"
                 >
                   Sign Up
@@ -307,27 +322,46 @@ function App() {
                   setSelectedCategory(category)
                   navigate('/restaurants')
                 }}
-                onSignup={() => setAuthMode('signup')}
-                onLogin={() => setAuthMode('login')}
+                onSignup={() => navigate('/signup')}
+                onLogin={() => navigate('/login')}
               />
             }
           />
+
+          {['login', 'signup'].map((mode) => (
+            <Route
+              key={mode}
+              path={`/${mode}`}
+              element={
+                <Login
+                  key={mode}
+                  mode={mode}
+                  user={user}
+                  place={place}
+                  onSuccess={handleAuthSuccess}
+                  onPlaceSaved={handlePlaceSaved}
+                />
+              }
+            />
+          ))}
 
           {/* RESTAURANTS PAGE */}
           <Route
             path="/restaurants"
             element={
-              user ? (
+              !user ? (
+                <Navigate to="/" replace />
+              ) : !place?.location ? (
+                <Navigate to="/login" replace />
+              ) : (
                 <Restaurants
-                  city={user.city}
+                  place={place}
                   search={search}
                   setSearch={setSearch}
                   selectedCategory={selectedCategory}
                   setSelectedCategory={setSelectedCategory}
                   diet={user.diet}
                 />
-              ) : (
-                <Navigate to="/" replace />
               )
             }
           />
@@ -338,7 +372,7 @@ function App() {
             element={
               user ? (
                 <Genie
-                  city={user.city}
+                  city={place?.location?.label || user.city}
                   messages={genieMessages}
                   message={genieMessage}
                   setMessage={setGenieMessage}
@@ -359,7 +393,7 @@ function App() {
               user ? (
                 <Account
                   user={user}
-                  onUserChange={setUser}
+                  place={place}
                   onLogout={handleLogout}
                 />
               ) : (
@@ -390,7 +424,7 @@ function App() {
         </Routes>
 
         {/* GUEST MESSAGE */}
-        {!user && pathname !== '/staff' && (
+        {!user && !['/staff', '/login', '/signup'].includes(pathname) && (
           <section className="card mb-16 rounded-[2rem] bg-[#ffb100] p-8 text-center">
             <Doodle name="scooter" accent="#fff" className="mx-auto w-24" />
 
@@ -404,7 +438,7 @@ function App() {
             </p>
 
             <button
-              onClick={() => setAuthMode('signup')}
+              onClick={() => navigate('/signup')}
               className="pop mt-6 rounded-full bg-white px-7 py-4 font-extrabold"
             >
               Sign up to explore
@@ -418,15 +452,6 @@ function App() {
       <footer className="border-t-2 border-[#2b1b3d] bg-white py-8 text-center text-sm text-stone-600">
         © 2026 Twiggy. Made with ❤️ for food lovers.
       </footer>
-
-      {/* LOGIN AND SIGNUP */}
-      {authMode && (
-        <AuthModal
-          mode={authMode}
-          onClose={() => setAuthMode(null)}
-          onSuccess={handleAuthSuccess}
-        />
-      )}
 
       {/* RESTAURANT MENU */}
       {user && selectedRestaurant && (

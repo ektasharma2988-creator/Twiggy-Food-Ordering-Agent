@@ -1,7 +1,5 @@
 
 import { useEffect, useState } from 'react'
-import { apiRequest } from '../api'
-import LocationPicker from '../components/LocationPicker'
 import NearbyRestaurants from '../components/NearbyRestaurants'
 import RestaurantExplorer from '../components/RestaurantExplorer'
 
@@ -17,33 +15,20 @@ const categories = [
 ]
 
 function Restaurants({
-  city,
+  place,
   search,
   setSearch,
   selectedCategory,
   setSelectedCategory,
   diet,
 }) {
-  const [view, setView] = useState('order')
-  const [location, setLocation] = useState(null)
   const [radius, setRadius] = useState(() => Number(localStorage.getItem('twiggy_radius')) || 5)
+  const { location, city } = place
 
   // Genie reads this, so both pages search the same distance.
   useEffect(() => {
     localStorage.setItem('twiggy_radius', String(radius))
   }, [radius])
-
-  function changeLocation(place) {
-    setLocation(place)
-    if (!place) apiRequest('/api/me/location', { method: 'DELETE' }).catch(() => {})
-  }
-
-  useEffect(() => {
-    apiRequest('/api/me/location')
-      // Do not overwrite a place picked while this was loading.
-      .then((result) => setLocation((chosen) => chosen ?? result.location))
-      .catch(() => {})
-  }, [])
 
   return (
     <div className="py-10">
@@ -65,42 +50,21 @@ function Restaurants({
         />
       </section>
 
-      <div className="my-8 flex flex-wrap gap-3">
-        {[['order', location ? 'Order nearby' : `Order in ${city}`], ['nearby', '📍 Near me (live GPS)']].map(([id, label]) => (
+      <div className="mt-8 flex flex-wrap items-center gap-3" role="group" aria-label="Distance">
+        <span className="font-bold">Within</span>
+        {[1, 3, 5, 10].map((km) => (
           <button
-            key={id}
+            key={km}
             type="button"
-            aria-pressed={view === id}
-            onClick={() => setView(id)}
-            className={`pop rounded-full px-5 py-3 font-bold ${view === id ? 'bg-orange-600 text-white' : 'bg-white'}`}
+            aria-pressed={radius === km}
+            onClick={() => setRadius(km)}
+            className={`pop rounded-full px-4 py-2 font-bold ${radius === km ? 'bg-orange-600 text-white' : 'bg-white'}`}
           >
-            {label}
+            {km} km
           </button>
         ))}
+        <span className="text-sm text-stone-600">of {location.label}</span>
       </div>
-
-      {view === 'nearby' ? (
-        <NearbyRestaurants search={search} />
-      ) : (
-        <>
-          <LocationPicker location={location} onChange={changeLocation} />
-
-          {location && (
-            <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Distance">
-              <span className="font-bold">Within</span>
-              {[1, 3, 5, 10].map((km) => (
-                <button
-                  key={km}
-                  type="button"
-                  aria-pressed={radius === km}
-                  onClick={() => setRadius(km)}
-                  className={`pop rounded-full px-4 py-2 font-bold ${radius === km ? 'bg-orange-600 text-white' : 'bg-white'}`}
-                >
-                  {km} km
-                </button>
-              ))}
-            </div>
-          )}
 
           <section className="py-10">
             <h2 className="text-2xl font-bold">Explore by Cuisine</h2>
@@ -130,8 +94,13 @@ function Restaurants({
             selectedCategory={selectedCategory}
             diet={diet}
           />
-        </>
-      )}
+
+          <NearbyRestaurants
+            origin={location}
+            radius={radius}
+            search={search}
+            category={selectedCategory}
+          />
     </div>
   )
 }

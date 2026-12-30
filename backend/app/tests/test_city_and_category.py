@@ -19,9 +19,10 @@ class CityTests(unittest.TestCase):
     def test_twelve_cities(self):
         self.assertEqual(len(SUPPORTED_CITIES), 12)
 
-    def test_registration_requires_a_supported_city(self):
-        self.assertEqual(registration(city=" bangalore ").city, "Bengaluru")
-        for extra in ({}, {"city": "Nagpur"}, {"city": ""}):
+    def test_registration_requires_a_location(self):
+        place = {"label": "Nagpur", "city": "Nagpur", "latitude": 21.1458, "longitude": 79.0882}
+        self.assertEqual(registration(location=place).location.city, "Nagpur")
+        for extra in ({}, {"city": "Hyderabad"}, {"location": {"label": "x", "latitude": 0, "longitude": 0}}):
             with self.assertRaises(ValidationError):
                 registration(**extra)
 

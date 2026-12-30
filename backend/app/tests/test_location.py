@@ -77,7 +77,7 @@ class LocationTests(unittest.TestCase):
         self.assertEqual(self.client.put("/api/me/location", json=place).status_code, 401)
         token = self.client.post("/api/auth/register", json={
             "name": "Asha", "email": f"{uuid4().hex}@example.com",
-            "password": "password123", "city": "Hyderabad",
+            "password": "password123", "location": {"label": "Hyderabad, Telangana", "city": "Hyderabad", "latitude": 17.385, "longitude": 78.4867},
         }).json()["access_token"]
         headers = {"Authorization": f"Bearer {token}"}
         self.assertEqual(self.client.put("/api/me/location", json=place, headers=headers).status_code, 200)
