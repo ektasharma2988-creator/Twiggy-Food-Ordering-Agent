@@ -2,7 +2,6 @@
 import { useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 import { dietLabels } from '../diet'
-import { CITY_RADIUS_KM, distanceKm, useLiveLocation } from '../geo'
 
 function RestaurantExplorer({
   city,
@@ -79,39 +78,8 @@ function RestaurantExplorer({
     }
   }, [city, location, radius, diet, maxPrice, minRating, selectedCategory, search])
 
-  const [nearMe, setNearMe] = useState(false)
-  const { position, error: locationError } = useLiveLocation(nearMe)
-  const [centres, setCentres] = useState(null)
-
-  useEffect(() => {
-    apiRequest('/api/cities')
-      .then((result) => setCentres(result.centres))
-      .catch(() => setCentres(null))
-  }, [])
-
-  // Distances are worked out in the browser, so the location is not sent to Twiggy.
-  const centre = centres?.[city]
-  const inCity =
-    !location && position && centre && distanceKm(position, { lat: centre[0], lng: centre[1] }) <= CITY_RADIUS_KM
-
-  const visibleRestaurants = inCity
-    ? restaurants
-        .map((restaurant) => ({
-          ...restaurant,
-          awayKm: distanceKm(position, { lat: restaurant.latitude, lng: restaurant.longitude }),
-        }))
-        .sort((a, b) => a.awayKm - b.awayKm)
-    : restaurants
-
+  const visibleRestaurants = restaurants
   const place = location ? `within ${radius} km of you` : `in ${city}`
-
-  let locationStatus = ''
-  if (nearMe) {
-    if (locationError) locationStatus = locationError
-    else if (!position) locationStatus = 'Finding your location...'
-    else if (!inCity) locationStatus = `You are not in ${city}, so restaurants are not sorted by distance.`
-    else locationStatus = 'Nearest first, updating as you move. Restaurant positions are sample data.'
-  }
 
   return (
     <section id="restaurants" className="pb-16">
@@ -169,20 +137,6 @@ function RestaurantExplorer({
         </span>
       </div>
 
-      {!location && (
-      <div className="mb-5">
-        <button
-          type="button"
-          aria-pressed={nearMe}
-          onClick={() => setNearMe((value) => !value)}
-          className={`rounded-full border-2 border-orange-600 px-4 py-2 text-sm font-bold ${nearMe ? 'bg-orange-600 text-white' : 'bg-white text-orange-700'}`}
-        >
-          📍 Nearest to me
-        </button>
-        {locationStatus && <p className="mt-2 text-sm text-stone-600" role="status">{locationStatus}</p>}
-      </div>
-      )}
-
       {loading && (
         <div className="rounded-2xl bg-white p-10 text-center">
           Loading restaurants from Twiggy...
@@ -224,6 +178,9 @@ function RestaurantExplorer({
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-xl font-bold">
                   {restaurant.name}
+                  {restaurant.is_demo && (
+                    <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs">Demo</span>
+                  )}
                 </h3>
 
                 <p className="mt-2 text-sm text-stone-500">
@@ -233,9 +190,6 @@ function RestaurantExplorer({
                 <p className="mt-2 text-sm text-stone-500">
                   {restaurant.city}
                   {location && <b className="text-orange-700"> · {restaurant.distance_km} km away</b>}
-                  {!location && restaurant.awayKm !== undefined && (
-                    <b className="text-orange-700"> · {restaurant.awayKm.toFixed(1)} km from you</b>
-                  )}
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm">

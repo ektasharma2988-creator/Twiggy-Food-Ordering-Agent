@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 import Doodle from '../components/Doodle'
-import { getPosition, nearestCity, reverseGeocode } from '../geo'
+import { getPosition } from '../geo'
 
 const emptyAddress = {
   label: 'Home',
@@ -15,7 +15,11 @@ const emptyAddress = {
   postal_code: '',
   delivery_instructions: '',
   is_default: false,
+  latitude: null,
+  longitude: null,
 }
+
+const PinPicker = lazy(() => import('../components/PinPicker'))
 
 export default function Cart() {
   const [cart, setCart] = useState({ items: [], count: 0, subtotal: 0, total: 0 })
@@ -35,30 +39,55 @@ export default function Cart() {
   const [locating, setLocating] = useState(false)
   const [locationNote, setLocationNote] = useState('')
 
+  const [editingId, setEditingId] = useState(null)
+  const [savedPlace, setSavedPlace] = useState(null)
+  const [delivery, setDelivery] = useState({ key: '', data: null })
+
+  useEffect(() => {
+    apiRequest('/api/me/location')
+      .then((result) => setSavedPlace(result.location))
+      .catch(() => {})
+  }, [])
+
+  // Can the cart's restaurants deliver to the selected address?
+  const deliveryKey = selectedAddress && cart.items.length
+    ? `${selectedAddress}:${cart.count}:${addresses.map((a) => `${a.id},${a.latitude},${a.longitude},${a.postal_code}`).join(';')}`
+    : ''
+
+  useEffect(() => {
+    if (!deliveryKey) return undefined
+    let cancelled = false
+    apiRequest(`/api/delivery/availability?address_id=${selectedAddress}`)
+      .then((data) => !cancelled && setDelivery({ key: deliveryKey, data }))
+      .catch(() => !cancelled && setDelivery({ key: deliveryKey, data: null }))
+    return () => {
+      cancelled = true
+    }
+  }, [deliveryKey, selectedAddress])
+
+  function editAddress(item) {
+    setAddress(Object.fromEntries(Object.keys(emptyAddress).map((key) => [key, item[key] ?? emptyAddress[key]])))
+    setEditingId(item.id)
+    setFieldErrors({})
+    setLocationNote('')
+    setShowAddressForm(true)
+  }
+
   async function fillFromLocation() {
     setLocating(true)
     setLocationNote('')
     try {
       const position = await getPosition()
-      const [{ centres }, found] = await Promise.all([
-        apiRequest('/api/cities'),
-        reverseGeocode(position),
-      ])
-      const city = nearestCity(position, centres)
-      if (!city) throw new Error('You are not near a city Twiggy delivers to. Please type the address.')
+      setAddress((previous) => ({ ...previous, latitude: position.lat, longitude: position.lng }))
+      const found = await apiRequest(`/api/locations/reverse?lat=${position.lat}&lng=${position.lng}`)
       setAddress((previous) => ({
         ...previous,
-        address_line2: found.street,
-        city,
-        state: found.state,
-        postal_code: found.postalCode,
+        address_line2: found.locality || previous.address_line2,
+        city: found.city || previous.city,
+        state: found.state || previous.state,
+        postal_code: found.postal_code || previous.postal_code,
       }))
-      let note = 'Check the details and add your house or flat number.'
-      if (found.postalCode.length === 6) {
-        const delivery = await apiRequest(`/api/delivery/check?postal_code=${found.postalCode}&city=${encodeURIComponent(city)}`)
-        if (!delivery.available) note = `${delivery.detail} (${found.postalCode})`
-      }
-      setLocationNote(note)
+      setLocationNote('Check the details, the pin and add your house or flat number.')
     } catch (err) {
       setLocationNote(err.message)
     } finally {
@@ -136,11 +165,13 @@ export default function Cart() {
     setBusy(true)
     setError('')
     try {
-      const created = await apiRequest('/api/addresses', {
-        method: 'POST',
+      const created = await apiRequest(editingId ? `/api/addresses/${editingId}` : '/api/addresses', {
+        method: editingId ? 'PUT' : 'POST',
         body: JSON.stringify(address),
       })
-      setAddresses((previous) => [created, ...previous])
+      setAddresses((previous) => [created, ...previous.filter((item) => item.id !== created.id)])
+      setEditingId(null)
+      setPreview(null)
       setSelectedAddress(String(created.id))
       setAddress(emptyAddress)
       setFieldErrors({})
@@ -297,11 +328,33 @@ export default function Cart() {
                 <label key={item.id} className="flex gap-2 rounded-xl border p-3 text-sm">
                   <input type="radio" checked={selectedAddress === String(item.id)} onChange={() => setSelectedAddress(String(item.id))} />
                   <span className="flex-1"><b>{item.label}</b> · {item.recipient_name}<br />{item.address_line1}, {item.city} {item.postal_code}</span>
-                  <button type="button" onClick={() => deleteAddress(item.id)} className="text-red-600">×</button>
+                  <button type="button" onClick={() => editAddress(item)} className="font-bold text-orange-700">Edit</button>
+                  <button type="button" aria-label="Delete address" onClick={() => deleteAddress(item.id)} className="text-red-600">×</button>
                 </label>
               ))}
             </div>
-            <button onClick={() => setShowAddressForm((value) => !value)} className="mt-3 text-sm font-bold text-orange-600">+ Add address</button>
+            <button
+              onClick={() => {
+                setShowAddressForm((value) => !value || editingId !== null)
+                setEditingId(null)
+                setAddress(emptyAddress)
+              }}
+              className="mt-3 text-sm font-bold text-orange-600"
+            >
+              + Add address
+            </button>
+
+            {deliveryKey && delivery.key === deliveryKey && delivery.data && (
+              <ul className="mt-3 space-y-1 text-sm" role="status">
+                {delivery.data.restaurants.map((item) => (
+                  <li key={item.restaurant} className={item.available ? 'text-green-700' : 'text-red-700'}>
+                    <b>{item.restaurant}:</b> {item.available
+                      ? `delivers in about ${item.eta_minutes} min${item.distance_km !== null ? ` (${item.distance_km} km)` : ''}`
+                      : item.detail}
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {showAddressForm && (
               <form onSubmit={saveAddress} className="mt-4 space-y-2">
@@ -309,11 +362,14 @@ export default function Cart() {
                   {locating ? 'Finding you...' : '📍 Use my current location'}
                 </button>
                 <p className="text-xs text-stone-500" role="status">
-                  {locationNote || 'Your coordinates are sent to OpenStreetMap to find the street address.'}
+                  {locationNote || 'Your coordinates are used to look up the address from OpenStreetMap data.'}
                 </p>
+                <select aria-label="Address type" value={address.label} onChange={(event) => setAddressField('label', event.target.value)} className="w-full rounded-lg border border-stone-300 p-2 text-sm">
+                  {['Home', 'Work', 'Other'].map((label) => <option key={label}>{label}</option>)}
+                </select>
                 {[
-                  ['label', 'Address type'], ['recipient_name', 'Full name'], ['phone', 'Phone'],
-                  ['address_line1', 'House / flat'], ['address_line2', 'Street / area'], ['landmark', 'Landmark'],
+                  ['recipient_name', 'Full name'], ['phone', 'Phone'],
+                  ['address_line1', 'House / flat'], ['address_line2', 'Street / locality'], ['landmark', 'Landmark'],
                   ['city', 'City'], ['state', 'State'], ['postal_code', 'PIN code'],
                 ].map(([field, label]) => (
                   <div key={field}>
@@ -339,7 +395,15 @@ export default function Cart() {
                     )}
                   </div>
                 ))}
-                <button disabled={busy} className="w-full rounded-lg bg-orange-600 py-2 font-bold text-white">Save address</button>
+                <p className="text-xs font-semibold text-stone-600">Tap the map to set the delivery point.</p>
+                <Suspense fallback={<p className="text-sm">Loading map...</p>}>
+                  <PinPicker
+                    pin={address.latitude !== null ? address : null}
+                    fallback={savedPlace}
+                    onChange={(pin) => setAddress((previous) => ({ ...previous, ...pin }))}
+                  />
+                </Suspense>
+                <button disabled={busy} className="w-full rounded-lg bg-orange-600 py-2 font-bold text-white">{editingId ? 'Update address' : 'Save address'}</button>
               </form>
             )}
 
@@ -419,7 +483,7 @@ export default function Cart() {
             )}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <a href="/account" className="rounded-xl border px-4 py-2 font-bold">View My Orders</a>
-              <a href={`/account?track=${placedOrder.confirmation_id}`} className="rounded-xl border px-4 py-2 font-bold">Track Order</a>
+              <a href={`/track/${placedOrder.confirmation_id}`} className="rounded-xl border px-4 py-2 font-bold">Track Order</a>
               <a href="/restaurants" className="rounded-xl bg-orange-600 px-4 py-2 font-bold text-white">Continue Shopping</a>
               {placedOrder.status !== 'CANCELLED' && (
                 <button

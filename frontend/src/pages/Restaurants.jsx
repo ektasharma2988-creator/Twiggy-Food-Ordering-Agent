@@ -26,7 +26,17 @@ function Restaurants({
 }) {
   const [view, setView] = useState('order')
   const [location, setLocation] = useState(null)
-  const [radius, setRadius] = useState(5)
+  const [radius, setRadius] = useState(() => Number(localStorage.getItem('twiggy_radius')) || 5)
+
+  // Genie reads this, so both pages search the same distance.
+  useEffect(() => {
+    localStorage.setItem('twiggy_radius', String(radius))
+  }, [radius])
+
+  function changeLocation(place) {
+    setLocation(place)
+    if (!place) apiRequest('/api/me/location', { method: 'DELETE' }).catch(() => {})
+  }
 
   useEffect(() => {
     apiRequest('/api/me/location')
@@ -73,7 +83,7 @@ function Restaurants({
         <NearbyRestaurants search={search} />
       ) : (
         <>
-          <LocationPicker location={location} onChange={setLocation} />
+          <LocationPicker location={location} onChange={changeLocation} />
 
           {location && (
             <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Distance">

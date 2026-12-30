@@ -11,7 +11,9 @@ from backend.app.core.database import get_db
 from backend.app.api.auth_routes import get_current_user, get_optional_user
 from backend.app.core.diet import dish_allowed
 from backend.app.core.geocoding import haversine_km
-from backend.app.core.geo import CITY_CENTRES, restaurant_location
+from backend.app.core.delivery import check_delivery as check_distance, is_demo, is_located
+from backend.app.api.tracking_routes import CANCELLABLE, record_event
+from backend.app.core.geo import CITY_CENTRES
 from backend.app.core.cities import SUPPORTED_CITIES
 
 from backend.app.models.entities import (
@@ -81,6 +83,31 @@ def validate_delivery_coverage(address: DeliveryAddress, db: Session):
 
 
 
+def by_distance(restaurant, address):
+    return address.latitude is not None and is_located(restaurant)
+
+
+def check_cart_delivery(db: Session, dishes, address: DeliveryAddress):
+    """Refuse an address that cannot be served. Returns the estimated minutes.
+
+    A map pin and a known restaurant position are checked by distance, anything
+    else by PIN code.
+    """
+    restaurants = {d.restaurant.id: d.restaurant for d in dishes if d}.values()
+    minutes = []
+    if any(not by_distance(r, address) for r in restaurants):
+        validate_delivery_coverage(address, db)
+    for restaurant in restaurants:
+        if by_distance(restaurant, address):
+            result = check_distance(restaurant, address)
+            if not result["available"]:
+                raise HTTPException(422, result["detail"])
+            minutes.append(result["eta_minutes"])
+        else:
+            minutes.append(restaurant.avg_prep_minutes + round(restaurant.distance_km * 3))
+    return max(minutes, default=None)
+
+
 # --------------------------------------------------
 # HELPER: GET OR CREATE CART
 # --------------------------------------------------
@@ -114,6 +141,8 @@ def create_address_snapshot(address: DeliveryAddress):
         "city": address.city,
         "state": address.state,
         "postal_code": address.postal_code,
+        "latitude": address.latitude,
+        "longitude": address.longitude,
         "delivery_instructions": (
             address.delivery_instructions or ""
         )
@@ -152,9 +181,8 @@ def search_restaurants(
     restricted = diet in ("veg", "jain")
     query = db.query(Restaurant)
     if nearby:
-        # Only restaurants with real, verified coordinates have a real distance.
+        # Sample city restaurants have no position; see is_located.
         query = query.filter(
-            Restaurant.is_sample == False,
             Restaurant.latitude.isnot(None),
             Restaurant.longitude.isnot(None),
         )
@@ -202,6 +230,8 @@ def search_restaurants(
     distances = {}
     if nearby:
         for candidate in query.all():
+            if not is_located(candidate):
+                continue
             distance = haversine_km(lat, lng, candidate.latitude, candidate.longitude)
             if distance <= radius_km:
                 distances[candidate] = distance
@@ -259,9 +289,13 @@ def search_restaurants(
             "distance_km": distance_km,
             "is_open": restaurant.is_open,
             "image_url": restaurant.image_url or "",
+            "is_demo": is_demo(restaurant),
         })
-        latitude, longitude = restaurant_location(restaurant)
-        results[-1].update(latitude=latitude, longitude=longitude)
+        located = is_located(restaurant)
+        results[-1].update(
+            latitude=restaurant.latitude if located else None,
+            longitude=restaurant.longitude if located else None,
+        )
 
         if dish_cuisine:
             results[-1]["matched_dishes"] = [
@@ -602,7 +636,7 @@ def preview_order(
         )
 
     validate_delivery_address(address)
-    validate_delivery_coverage(address, db)
+    estimated_minutes = check_cart_delivery(db, [item.dish for item in cart.items], address)
 
     total = 0
     order_items = []
@@ -647,7 +681,7 @@ def preview_order(
                 400,
                 f"{dish.name}'s restaurant is not accepting orders"
             )
-        if restaurant.city.strip().lower() != address.city.strip().lower():
+        if not is_located(restaurant) and restaurant.city.strip().lower() != address.city.strip().lower():
             raise HTTPException(
                 status_code=422,
                 detail=f"{restaurant.name} does not deliver to {address.city}.",
@@ -706,24 +740,7 @@ def preview_order(
         "delivery_charge": 0,
         "taxes_or_fees": 0,
         "payable_total": round(total, 2),
-        "estimated_delivery_minutes": max(
-            (
-                db.query(Restaurant).filter(
-                    Restaurant.id == db.query(Dish).filter(
-                        Dish.id == item["dish_id"]
-                    ).first().restaurant_id
-                ).first().avg_prep_minutes
-                + round(
-                    db.query(Restaurant).filter(
-                        Restaurant.id == db.query(Dish).filter(
-                            Dish.id == item["dish_id"]
-                        ).first().restaurant_id
-                    ).first().distance_km * 3
-                )
-                for item in order_items
-            ),
-            default=None,
-        ),
+        "estimated_delivery_minutes": estimated_minutes,
         "status": "WAITING_FOR_CONFIRMATION",
         "delivery_address": address_snapshot
     }
@@ -782,7 +799,8 @@ def place_order(
     ).first()
     if address:
         validate_delivery_address(address)
-        validate_delivery_coverage(address, db)
+        dishes = [db.get(Dish, item.dish_id) for item in order.items]
+        check_cart_delivery(db, dishes, address)
 
     for item in order.items:
         dish = db.query(Dish).filter(
@@ -808,13 +826,17 @@ def place_order(
                 400,
                 "A restaurant is no longer accepting orders"
             )
-        if address and restaurant.city.strip().lower() != address.city.strip().lower():
+        if (
+            address and not is_located(restaurant)
+            and restaurant.city.strip().lower() != address.city.strip().lower()
+        ):
             raise HTTPException(
                 status_code=422,
                 detail=f"{restaurant.name} does not deliver to {address.city}.",
             )
 
     order.status = "PLACED"
+    record_event(db, order)
 
     cart = db.query(Cart).filter(
         Cart.user_id == current_user.id
@@ -846,6 +868,35 @@ def place_order(
 # --------------------------------------------------
 # 7. TRACK ORDER (AUTHENTICATED)
 # --------------------------------------------------
+
+@router.get("/delivery/availability")
+def delivery_availability(
+    address_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Can the restaurants in the cart deliver to this address, and how soon?"""
+    address = db.query(DeliveryAddress).filter(
+        DeliveryAddress.id == address_id, DeliveryAddress.user_id == current_user.id
+    ).first()
+    if not address:
+        raise HTTPException(404, "Delivery address not found")
+    dishes = [item.dish for item in get_or_create_cart(db, current_user.id).items if item.dish]
+    results = []
+    for restaurant in {d.restaurant.id: d.restaurant for d in dishes}.values():
+        if by_distance(restaurant, address):
+            results.append(check_distance(restaurant, address))
+            continue
+        try:
+            validate_delivery_coverage(address, db)
+            minutes = restaurant.avg_prep_minutes + round(restaurant.distance_km * 3)
+            results.append({"restaurant": restaurant.name, "available": True,
+                            "distance_km": None, "eta_minutes": minutes, "detail": "Delivery available."})
+        except HTTPException as error:
+            results.append({"restaurant": restaurant.name, "available": False,
+                            "distance_km": None, "eta_minutes": None, "detail": error.detail})
+    return {"available": all(r["available"] for r in results), "restaurants": results}
+
 
 @router.get("/orders/history")
 def get_order_history(
@@ -893,29 +944,8 @@ def track_order(
     if not order:
         raise HTTPException(404, "Order not found")
 
-    # Where the food is coming from, for the tracking map.
-    pickup = None
-    first = order.items[0] if order.items else None
-    dish = db.query(Dish).filter(Dish.id == first.dish_id).first() if first else None
-    if dish:
-        latitude, longitude = restaurant_location(dish.restaurant)
-        if latitude is not None:
-            pickup = {
-                "name": dish.restaurant.name,
-                "city": dish.restaurant.city,
-                "latitude": latitude,
-                "longitude": longitude,
-                "prep_minutes": dish.restaurant.avg_prep_minutes,
-                "travel_minutes": max(round((dish.restaurant.distance_km or 2.0) * 3), 5),
-            }
-    placed_at = order.created_at
-    if placed_at and placed_at.tzinfo is None:
-        placed_at = placed_at.replace(tzinfo=timezone.utc)
-
     return {
         "confirmation_id": order.confirmation_id,
-        "restaurant": pickup,
-        "placed_at": placed_at,
         "status": order.status,
         "total": order.total,
         "delivery_address": order.delivery_address_snapshot,
@@ -949,13 +979,14 @@ def cancel_order(
     if not order:
         raise HTTPException(404, "Order not found")
 
-    if order.status not in ["PLACED", "PREPARING"]:
+    if order.status not in CANCELLABLE:
         raise HTTPException(
             400,
             "This order cannot be cancelled"
         )
 
     order.status = "CANCELLED"
+    record_event(db, order)
     db.commit()
 
     return {

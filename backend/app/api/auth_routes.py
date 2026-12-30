@@ -1,3 +1,4 @@
+import os
 
 from uuid import uuid4
 
@@ -46,6 +47,9 @@ class EvaluationProfile(BaseModel):
 
 @eval_router.post("/token")
 def create_evaluation_token(profile: EvaluationProfile):
+    # Hands out a login without signing up, so it is for local testing only.
+    if os.getenv("ENABLE_EVAL_TOKEN", "").lower() != "true":
+        raise HTTPException(404, "Not Found")
     from backend.app.core.database import get_db
     db = next(get_db())
     try:

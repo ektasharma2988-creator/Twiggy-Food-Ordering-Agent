@@ -5,7 +5,7 @@ import requests
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from google import genai
 from google.genai import types
 
@@ -83,6 +83,11 @@ async def speech_to_text(audio: UploadFile = File(...)):
 
 class ChatRequest(BaseModel):
     message: str
+    # The place the customer is browsing from, if they picked one.
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+    radius_km: float = Field(default=5, gt=0, le=10)
+    place: str = Field(default="", max_length=300)
 
 
 class ChatResponse(BaseModel):
@@ -132,13 +137,13 @@ IMPORTANT DATA RULES:
 """
 
 
-def get_twiggy_data(city):
+def get_twiggy_data(city, near=None):
     """Fetch real restaurants and their menus from Twiggy."""
 
     try:
         restaurant_response = requests.get(
             f"{API_BASE_URL}/api/restaurants",
-            params={
+            params=near or {
                 "city": city,
                 "min_rating": 0
             },
@@ -260,7 +265,12 @@ def chat(request: ChatRequest, user=Depends(get_optional_user)):
 
     # Step 1: Fetch actual Twiggy database records
     city = chat_city(request.message, user)
-    twiggy_data = apply_preferences(get_twiggy_data(city), user)
+    near = None
+    # A city named in the message wins over the picked location.
+    if request.lat is not None and request.lng is not None and not city_mentioned(request.message):
+        near = {"lat": request.lat, "lng": request.lng, "radius_km": request.radius_km}
+        city = f"within {request.radius_km:g} km of {request.place or 'your location'}"
+    twiggy_data = apply_preferences(get_twiggy_data(city, near), user)
 
     # Step 2: Prepare real database context
     database_context = compact_context(twiggy_data)

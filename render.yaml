@@ -17,6 +17,10 @@ services:
         sync: false
       - key: GEMINI_API_KEY    # optional
         sync: false
+      - key: STAFF_API_KEY     # for the /staff page
+        generateValue: true
+      - key: SEED_DEMO_NEARBY  # made-up Nizamabad restaurants
+        value: "true"
 
   - type: web
     name: twiggy-mcp

@@ -65,17 +65,3 @@ export function nearestCity(position, centres) {
     .sort((a, b) => a.km - b.km)
   return ranked[0] && ranked[0].km <= CITY_RADIUS_KM ? ranked[0].city : null
 }
-
-// Sends the coordinates to OpenStreetMap to get a street address back.
-export async function reverseGeocode({ lat, lng }) {
-  const response = await fetch(
-    `https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=en&lat=${lat}&lon=${lng}`,
-  )
-  if (!response.ok) throw new Error('Could not look up your address. Please type it in.')
-  const { address = {} } = await response.json()
-  return {
-    street: [address.road, address.neighbourhood, address.suburb].filter(Boolean).join(', '),
-    state: address.state || '',
-    postalCode: (address.postcode || '').replace(/\D/g, '').slice(0, 6),
-  }
-}

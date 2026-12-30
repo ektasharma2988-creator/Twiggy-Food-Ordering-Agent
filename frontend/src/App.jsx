@@ -6,6 +6,7 @@ import {
   NavLink,
   Navigate,
   useNavigate,
+  useLocation,
 } from 'react-router-dom'
 
 import Doodle from './components/Doodle'
@@ -17,11 +18,14 @@ import Restaurants from './pages/Restaurants'
 import Genie from './pages/Genie'
 import Account from './pages/Account'
 import Cart from './pages/Cart'
+import Track from './pages/Track'
+import Staff from './pages/Staff'
 
 import { apiRequest, clearSession } from './api'
 
 function App() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
 
   const [search, setSearch] = useState('')
   const [selectedCategory, setSelectedCategory] = useState('All')
@@ -154,9 +158,20 @@ function App() {
     setGenieLoading(true)
 
     try {
+      // Search around the place picked on the restaurants page, if any.
+      const { location } = await apiRequest('/api/me/location')
+      const near = location
+        ? {
+            lat: location.latitude,
+            lng: location.longitude,
+            place: location.label,
+            radius_km: Number(localStorage.getItem('twiggy_radius')) || 5,
+          }
+        : {}
+
       const response = await apiRequest('/genie/chat', {
         method: 'POST',
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, ...near }),
       })
 
       setGenieMessages((previous) => [
@@ -358,6 +373,14 @@ function App() {
             element={user ? <Cart /> : <Navigate to="/" replace />}
           />
 
+          <Route
+            path="/track/:id"
+            element={user ? <Track /> : <Navigate to="/" replace />}
+          />
+
+          {/* Protected by the staff key, not by a customer login */}
+          <Route path="/staff" element={<Staff />} />
+
           {/* UNKNOWN URL */}
           <Route
             path="*"
@@ -367,7 +390,7 @@ function App() {
         </Routes>
 
         {/* GUEST MESSAGE */}
-        {!user && (
+        {!user && pathname !== '/staff' && (
           <section className="card mb-16 rounded-[2rem] bg-[#ffb100] p-8 text-center">
             <Doodle name="scooter" accent="#fff" className="mx-auto w-24" />
 

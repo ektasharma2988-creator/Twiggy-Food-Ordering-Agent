@@ -47,6 +47,15 @@ def get_saved_location(user: User = Depends(get_current_user), db: Session = Dep
     return {"location": {field: getattr(saved, field) for field in FIELDS} if saved else None}
 
 
+@router.delete("/me/location")
+def clear_location(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    saved = db.get(SavedLocation, user.id)
+    if saved:
+        db.delete(saved)
+        db.commit()
+    return {"location": None}
+
+
 @router.put("/me/location")
 def save_location(
     payload: LocationIn,

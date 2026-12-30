@@ -20,7 +20,15 @@ IMAGE_ROOT = MANIFEST.parent
 class TestUniqueRestaurantCatalogue(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.connection = sqlite3.connect(DATABASE)
+        cls.connection = sqlite3.connect(":memory:")
+        source = sqlite3.connect(DATABASE)
+        source.backup(cls.connection)
+        source.close()
+        cls.connection.execute(
+            "DELETE FROM dishes WHERE restaurant_id IN "
+            "(SELECT id FROM restaurants WHERE name LIKE 'Demo %')"
+        )
+        cls.connection.execute("DELETE FROM restaurants WHERE name LIKE 'Demo %'")
         cls.manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
 
     @classmethod

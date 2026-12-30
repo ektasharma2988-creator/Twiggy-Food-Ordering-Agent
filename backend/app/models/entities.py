@@ -59,6 +59,35 @@ class User(Base):
     )
 
 
+class AddressPin(Base):
+    __tablename__ = "address_pins"
+
+    address_id = Column(Integer, ForeignKey("delivery_addresses.id", ondelete="CASCADE"), primary_key=True)
+    latitude = Column(Float, nullable=True)
+    longitude = Column(Float, nullable=True)
+
+
+class OrderEvent(Base):
+    """When an order reached each status."""
+
+    __tablename__ = "order_events"
+
+    id = Column(Integer, primary_key=True)
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    status = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+
+
+class OrderPartner(Base):
+    """The delivery partner staff assigned to an order."""
+
+    __tablename__ = "order_partners"
+
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    name = Column(String, nullable=False)
+    phone = Column(String, nullable=False)
+
+
 class SavedLocation(Base):
     """The place a customer is browsing from. A new table, so no migration is needed."""
 
@@ -114,6 +143,32 @@ class DeliveryAddress(Base):
         "User",
         back_populates="addresses"
     )
+
+    # The map pin lives in its own table so existing databases need no migration.
+    pin = relationship("AddressPin", uselist=False, cascade="all, delete-orphan", lazy="joined")
+
+    def _set_pin(self, field, value):
+        if self.pin is None:
+            if value is None:
+                return
+            self.pin = AddressPin()
+        setattr(self.pin, field, value)
+
+    @property
+    def latitude(self):
+        return self.pin.latitude if self.pin else None
+
+    @latitude.setter
+    def latitude(self, value):
+        self._set_pin("latitude", value)
+
+    @property
+    def longitude(self):
+        return self.pin.longitude if self.pin else None
+
+    @longitude.setter
+    def longitude(self, value):
+        self._set_pin("longitude", value)
 
 
 # --------------------------------------------------

@@ -54,6 +54,8 @@ class DeliveryAddressCreate(BaseModel):
         max_length=500
     )
 
+    latitude: Optional[float] = Field(default=None, ge=6, le=38)
+    longitude: Optional[float] = Field(default=None, ge=68, le=98)
     is_default: bool = False
 
     @field_validator("phone")
@@ -87,6 +89,8 @@ class DeliveryAddressUpdate(BaseModel):
 
     delivery_instructions: Optional[str] = Field(default=None, max_length=500)
 
+    latitude: Optional[float] = Field(default=None, ge=6, le=38)
+    longitude: Optional[float] = Field(default=None, ge=68, le=98)
     is_default: Optional[bool] = None
 
 
@@ -113,3 +117,5 @@ class DeliveryAddressResponse(BaseModel):
 
     delivery_instructions: str
     is_default: bool
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None

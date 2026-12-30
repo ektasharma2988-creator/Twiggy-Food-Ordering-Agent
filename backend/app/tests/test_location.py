@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from backend.app.core import geocoding
 from backend.app.core.database import SessionLocal
 from backend.app.main import app
+from backend.app.models.entities import Restaurant
 from backend.app.services.import_restaurants import import_files
 
 # Test-only fixtures. These are not real businesses and are never seeded.
@@ -37,12 +38,19 @@ class LocationTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        # Leave no TEST restaurants behind in the developer's database.
+        db = SessionLocal()
+        for restaurant in db.query(Restaurant).filter(Restaurant.name.like("TEST %")):
+            db.delete(restaurant)
+        db.commit()
+        db.close()
         cls.client.__exit__(None, None, None)
 
     def names(self, **extra):
         response = self.client.get("/api/restaurants", params={"lat": HERE[0], "lng": HERE[1], **extra})
         self.assertEqual(response.status_code, 200, response.text)
-        return [r["name"] for r in response.json()["restaurants"]]
+        # Demo restaurants share the area; only the fixtures are checked.
+        return [r["name"] for r in response.json()["restaurants"] if r["name"].startswith("TEST ")]
 
     def test_each_radius(self):
         all_names = ["TEST 0.5", "TEST 2", "TEST 4", "TEST 8", "TEST 12"]

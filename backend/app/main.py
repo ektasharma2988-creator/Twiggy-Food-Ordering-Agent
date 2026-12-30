@@ -12,6 +12,7 @@ from backend.app.models.entities import DeliveryCoverage
 from backend.app.services.seed import seed_data
 from backend.app.services.bootstrap_catalogue import bootstrap_catalogue
 from backend.app.services.regional_menus import apply_regional_menus
+from backend.app.services.demo_nearby import seed_demo_nearby
 import os
 import json
 from pathlib import Path
@@ -21,6 +22,7 @@ from backend.app.api.routes import router
 
 # Location router
 from backend.app.api.location_routes import router as location_router
+from backend.app.api.tracking_routes import router as tracking_router
 
 # Customer authentication router
 from backend.app.api.auth_routes import router as auth_router, eval_router
@@ -61,6 +63,9 @@ async def lifespan(app: FastAPI):
             db.commit()
     finally:
         db.close()
+    # After the city coverage above, which is only loaded into an empty table.
+    if os.getenv("SEED_DEMO_NEARBY", "true").lower() != "false":
+        seed_demo_nearby()
 
     print("Database initialized successfully!")
     print("Sample data loaded!")
@@ -98,6 +103,7 @@ app.add_middleware(
 # Existing commerce routes
 app.include_router(router)
 app.include_router(location_router)
+app.include_router(tracking_router)
 
 # Customer authentication routes
 app.include_router(auth_router)

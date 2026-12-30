@@ -1,9 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { apiRequest } from '../api'
 import { dietLabels } from '../diet'
-
-const TrackingMap = lazy(() => import('../components/TrackingMap'))
 
 function Account({ user, onLogout, onUserChange }) {
   const [cities, setCities] = useState([])
@@ -12,9 +10,6 @@ function Account({ user, onLogout, onUserChange }) {
 
   const [searchParams] = useSearchParams()
   const trackConfirmationId = searchParams.get('track')
-
-  const [trackedOrder, setTrackedOrder] = useState(null)
-  const [trackingError, setTrackingError] = useState('')
 
   // Load all supported cities
   useEffect(() => {
@@ -63,39 +58,10 @@ function Account({ user, onLogout, onUserChange }) {
     }
   }
 
-  // Track order using confirmation ID
-  useEffect(() => {
-    if (!trackConfirmationId) return
-
-    let cancelled = false
-
-    async function trackOrder() {
-      setTrackingError('')
-      setTrackedOrder(null)
-
-      try {
-        const order = await apiRequest(
-          `/api/orders/${trackConfirmationId}`
-        )
-
-        if (!cancelled) {
-          setTrackedOrder(order)
-        }
-      } catch (error) {
-        if (!cancelled) {
-          setTrackingError(
-            error.message || 'Unable to track order.'
-          )
-        }
-      }
-    }
-
-    trackOrder()
-
-    return () => {
-      cancelled = true
-    }
-  }, [trackConfirmationId])
+  // Old tracking links now open the tracking page.
+  if (trackConfirmationId) {
+    return <Navigate to={`/track/${encodeURIComponent(trackConfirmationId)}`} replace />
+  }
 
   return (
     <div className="mx-auto max-w-3xl py-10">
@@ -210,50 +176,6 @@ function Account({ user, onLogout, onUserChange }) {
             </p>
           </div>
         </div>
-
-        {/* Track Order */}
-        {trackConfirmationId && (
-          <section className="mt-8 rounded-xl border border-orange-200 bg-orange-50 p-5">
-            <h2 className="text-xl font-black">
-              Track Order
-            </h2>
-
-            {trackingError && (
-              <p className="mt-3 text-red-700">
-                {trackingError}
-              </p>
-            )}
-
-            {!trackedOrder && !trackingError && (
-              <p className="mt-3 text-stone-500">
-                Loading order status...
-              </p>
-            )}
-
-            {trackedOrder && (
-              <div className="mt-3 space-y-2 text-sm">
-                <p>
-                  <b>Confirmation:</b>{' '}
-                  {trackedOrder.confirmation_id}
-                </p>
-
-                <p>
-                  <b>Status:</b> {trackedOrder.status}
-                </p>
-
-                <p>
-                  <b>Total:</b> ₹{trackedOrder.total}
-                </p>
-
-                {trackedOrder.restaurant && (
-                  <Suspense fallback={<p>Loading map...</p>}>
-                    <TrackingMap order={trackedOrder} />
-                  </Suspense>
-                )}
-              </div>
-            )}
-          </section>
-        )}
 
         {/* Logout */}
         <button
