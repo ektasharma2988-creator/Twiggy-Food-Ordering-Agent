@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 import Doodle from '../components/Doodle'
-import { getPosition } from '../geo'
+import LocationPicker from '../components/LocationPicker'
 
 const emptyAddress = {
   label: 'Home',
@@ -9,6 +9,7 @@ const emptyAddress = {
   phone: '',
   address_line1: '',
   address_line2: '',
+  building: '',
   landmark: '',
   city: '',
   state: '',
@@ -36,7 +37,6 @@ export default function Cart() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [highValueConfirmed, setHighValueConfirmed] = useState(false)
 
-  const [locating, setLocating] = useState(false)
   const [locationNote, setLocationNote] = useState('')
 
   const [editingId, setEditingId] = useState(null)
@@ -73,25 +73,26 @@ export default function Cart() {
     setShowAddressForm(true)
   }
 
-  async function fillFromLocation() {
-    setLocating(true)
-    setLocationNote('')
+  function fillFromPlace(found) {
+    setAddress((previous) => ({
+      ...previous,
+      latitude: found.latitude,
+      longitude: found.longitude,
+      address_line2: found.locality || previous.address_line2,
+      city: found.city || previous.city,
+      state: found.state || previous.state,
+      postal_code: found.postal_code || previous.postal_code,
+    }))
+    setLocationNote('Check the details and the pin, then add your house or flat number.')
+  }
+
+  async function makeDefault(addressId) {
+    setError('')
     try {
-      const position = await getPosition()
-      setAddress((previous) => ({ ...previous, latitude: position.lat, longitude: position.lng }))
-      const found = await apiRequest(`/api/locations/reverse?lat=${position.lat}&lng=${position.lng}`)
-      setAddress((previous) => ({
-        ...previous,
-        address_line2: found.locality || previous.address_line2,
-        city: found.city || previous.city,
-        state: found.state || previous.state,
-        postal_code: found.postal_code || previous.postal_code,
-      }))
-      setLocationNote('Check the details, the pin and add your house or flat number.')
+      await apiRequest(`/api/addresses/${addressId}/default`, { method: 'POST' })
+      setAddresses(await apiRequest('/api/addresses'))
     } catch (err) {
-      setLocationNote(err.message)
-    } finally {
-      setLocating(false)
+      setError(err.message || 'Unable to set the default address.')
     }
   }
 
@@ -319,7 +320,8 @@ export default function Cart() {
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><span>Items</span><b>{cart.count}</b></div>
               <div className="flex justify-between"><span>Subtotal</span><b>₹{cart.subtotal}</b></div>
-              <div className="flex justify-between border-t pt-3 text-lg"><span>Payable</span><b>₹{cart.total}</b></div>
+              <div className="flex justify-between border-t pt-3 text-lg"><span>Food total</span><b>₹{cart.total}</b></div>
+              <p className="text-xs text-stone-500">Delivery fee and 5% GST are added in the preview.</p>
             </div>
 
             <h3 className="mt-6 font-bold">Delivery address</h3>
@@ -327,7 +329,14 @@ export default function Cart() {
               {addresses.map((item) => (
                 <label key={item.id} className="flex gap-2 rounded-xl border p-3 text-sm">
                   <input type="radio" checked={selectedAddress === String(item.id)} onChange={() => setSelectedAddress(String(item.id))} />
-                  <span className="flex-1"><b>{item.label}</b> · {item.recipient_name}<br />{item.address_line1}, {item.city} {item.postal_code}</span>
+                  <span className="flex-1">
+                    <b>{item.label}</b> · {item.recipient_name}<br />
+                    {[item.address_line1, item.building, item.city].filter(Boolean).join(', ')} {item.postal_code}
+                    <br />
+                    {item.is_default
+                      ? <span className="text-xs text-stone-500">Default</span>
+                      : <button type="button" onClick={() => makeDefault(item.id)} className="text-xs font-bold text-orange-700 underline">Set as default</button>}
+                  </span>
                   <button type="button" onClick={() => editAddress(item)} className="font-bold text-orange-700">Edit</button>
                   <button type="button" aria-label="Delete address" onClick={() => deleteAddress(item.id)} className="text-red-600">×</button>
                 </label>
@@ -358,23 +367,19 @@ export default function Cart() {
 
             {showAddressForm && (
               <form onSubmit={saveAddress} className="mt-4 space-y-2">
-                <button type="button" disabled={locating} onClick={fillFromLocation} className="w-full rounded-lg border border-orange-300 py-2 text-sm font-bold text-orange-700 disabled:opacity-50">
-                  {locating ? 'Finding you...' : '📍 Use my current location'}
-                </button>
-                <p className="text-xs text-stone-500" role="status">
-                  {locationNote || 'Your coordinates are used to look up the address from OpenStreetMap data.'}
-                </p>
+                <LocationPicker onChoose={fillFromPlace} />
+                {locationNote && <p className="text-xs text-stone-600" role="status">{locationNote}</p>}
                 <select aria-label="Address type" value={address.label} onChange={(event) => setAddressField('label', event.target.value)} className="w-full rounded-lg border border-stone-300 p-2 text-sm">
                   {['Home', 'Work', 'Other'].map((label) => <option key={label}>{label}</option>)}
                 </select>
                 {[
                   ['recipient_name', 'Full name'], ['phone', 'Phone'],
-                  ['address_line1', 'House / flat'], ['address_line2', 'Street / locality'], ['landmark', 'Landmark'],
+                  ['address_line1', 'House / flat'], ['building', 'Building (optional)'], ['address_line2', 'Street / locality'], ['landmark', 'Landmark'],
                   ['city', 'City'], ['state', 'State'], ['postal_code', 'PIN code'],
                 ].map(([field, label]) => (
                   <div key={field}>
                     <input
-                      required={!['landmark'].includes(field)}
+                      required={!['landmark', 'building'].includes(field)}
                       value={address[field]}
                       onChange={(event) => {
                         const value = field === 'phone'
@@ -395,6 +400,18 @@ export default function Cart() {
                     )}
                   </div>
                 ))}
+                <textarea
+                  value={address.delivery_instructions}
+                  onChange={(event) => setAddressField('delivery_instructions', event.target.value)}
+                  placeholder="Delivery instructions (optional)"
+                  aria-label="Delivery instructions"
+                  maxLength={500}
+                  className="w-full rounded-lg border border-stone-300 p-2 text-sm"
+                />
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={address.is_default} onChange={(event) => setAddressField('is_default', event.target.checked)} />
+                  Make this my default address
+                </label>
                 <p className="text-xs font-semibold text-stone-600">Tap the map to set the delivery point.</p>
                 <Suspense fallback={<p className="text-sm">Loading map...</p>}>
                   <PinPicker
@@ -423,7 +440,7 @@ export default function Cart() {
                 <div className="mt-3 space-y-1 border-t pt-3 text-sm">
                   <div className="flex justify-between"><span>Subtotal</span><b>₹{preview.subtotal ?? preview.total}</b></div>
                   <div className="flex justify-between"><span>Delivery charge</span><b>₹{preview.delivery_charge ?? 0}</b></div>
-                  <div className="flex justify-between"><span>Fees/taxes</span><b>₹{preview.taxes_or_fees ?? 0}</b></div>
+                  <div className="flex justify-between"><span>GST</span><b>₹{preview.taxes_or_fees ?? 0}</b></div>
                   <div className="flex justify-between text-lg"><span>Payable</span><b>₹{preview.payable_total ?? preview.total}</b></div>
                 </div>
                 {preview.requires_additional_confirmation && (

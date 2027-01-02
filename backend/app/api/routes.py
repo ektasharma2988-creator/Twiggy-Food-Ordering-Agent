@@ -11,7 +11,9 @@ from backend.app.core.database import get_db
 from backend.app.api.auth_routes import get_current_user, get_optional_user
 from backend.app.core.diet import dish_allowed
 from backend.app.core.geocoding import haversine_km
-from backend.app.core.delivery import check_delivery as check_distance, is_demo, is_located
+from backend.app.core.delivery import check_delivery as check_distance, delivery_radius, is_demo, is_located
+from backend.app.core.otp import verification_needed
+from backend.app.core.pricing import delivery_fee, gst
 from backend.app.api.tracking_routes import CANCELLABLE, record_event
 from backend.app.core.geo import CITY_CENTRES
 from backend.app.core.cities import SUPPORTED_CITIES
@@ -25,6 +27,7 @@ from backend.app.models.entities import (
     Cart,
     CartItem,
     Order,
+    OrderCharge,
     OrderItem
 )
 
@@ -83,29 +86,26 @@ def validate_delivery_coverage(address: DeliveryAddress, db: Session):
 
 
 
-def by_distance(restaurant, address):
-    return address.latitude is not None and is_located(restaurant)
-
-
 def check_cart_delivery(db: Session, dishes, address: DeliveryAddress):
-    """Refuse an address that cannot be served. Returns the estimated minutes.
+    """Refuse an address that cannot be served. Returns (minutes, distance_km).
 
-    A map pin and a known restaurant position are checked by distance, anything
-    else by PIN code.
+    A restaurant with a known position is checked by distance, so the address
+    needs a map pin. Sample restaurants are checked by PIN code.
     """
     restaurants = {d.restaurant.id: d.restaurant for d in dishes if d}.values()
-    minutes = []
-    if any(not by_distance(r, address) for r in restaurants):
+    minutes, distances = [], []
+    if any(not is_located(r) for r in restaurants):
         validate_delivery_coverage(address, db)
     for restaurant in restaurants:
-        if by_distance(restaurant, address):
+        if is_located(restaurant):
             result = check_distance(restaurant, address)
             if not result["available"]:
                 raise HTTPException(422, result["detail"])
             minutes.append(result["eta_minutes"])
+            distances.append(result["distance_km"])
         else:
             minutes.append(restaurant.avg_prep_minutes + round(restaurant.distance_km * 3))
-    return max(minutes, default=None)
+    return max(minutes, default=None), max(distances, default=None)
 
 
 # --------------------------------------------------
@@ -143,6 +143,7 @@ def create_address_snapshot(address: DeliveryAddress):
         "postal_code": address.postal_code,
         "latitude": address.latitude,
         "longitude": address.longitude,
+        "building": address.building,
         "delivery_instructions": (
             address.delivery_instructions or ""
         )
@@ -230,7 +231,7 @@ def search_restaurants(
         for candidate in query.order_by(Restaurant.id).all():
             if is_located(candidate):
                 distance = haversine_km(lat, lng, candidate.latitude, candidate.longitude)
-                if distance <= radius_km:
+                if distance <= min(radius_km, delivery_radius(candidate)):
                     distances[candidate] = distance
             elif include_city and (candidate.city or "").strip().lower() == city.lower():
                 unmeasured.append(candidate)
@@ -293,6 +294,7 @@ def search_restaurants(
             "is_open": restaurant.is_open,
             "image_url": restaurant.image_url or "",
             "is_demo": is_demo(restaurant),
+            "is_sample": not is_located(restaurant) or bool(restaurant.is_sample),
         })
         located = is_located(restaurant)
         results[-1].update(
@@ -639,7 +641,7 @@ def preview_order(
         )
 
     validate_delivery_address(address)
-    estimated_minutes = check_cart_delivery(db, [item.dish for item in cart.items], address)
+    estimated_minutes, distance = check_cart_delivery(db, [item.dish for item in cart.items], address)
 
     total = 0
     order_items = []
@@ -701,13 +703,16 @@ def preview_order(
             "quantity": item.quantity
         })
 
+    subtotal = round(total, 2)
+    fee, tax = delivery_fee(distance), gst(subtotal)
+    payable = round(subtotal + fee + tax, 2)
     confirmation_id = str(uuid4())
 
     order = Order(
         user_id=user.id,
         confirmation_id=confirmation_id,
         status="PREVIEWED",
-        total=round(total, 2),
+        total=payable,
         delivery_address_id=address.id,
         delivery_address_snapshot=address_snapshot
     )
@@ -726,23 +731,24 @@ def preview_order(
             )
         )
 
+    db.add(OrderCharge(order_id=order.id, subtotal=subtotal, delivery_fee=fee, tax=tax))
     db.commit()
 
     return {
         "message": "Order preview created. Confirmation required.",
         "confirmation_id": confirmation_id,
-        "requires_additional_confirmation": total > 2000,
+        "requires_additional_confirmation": payable > 2000,
         "additional_confirmation_message": (
             "Your order exceeds Rs 2,000. Please explicitly confirm the higher amount."
-            if total > 2000 else ""
+            if payable > 2000 else ""
         ),
         "expires_in_minutes": 10,
         "items": order_items,
-        "total": round(total, 2),
-        "subtotal": round(total, 2),
-        "delivery_charge": 0,
-        "taxes_or_fees": 0,
-        "payable_total": round(total, 2),
+        "total": subtotal,
+        "subtotal": subtotal,
+        "delivery_charge": fee,
+        "taxes_or_fees": tax,
+        "payable_total": payable,
         "estimated_delivery_minutes": estimated_minutes,
         "status": "WAITING_FOR_CONFIRMATION",
         "delivery_address": address_snapshot
@@ -766,6 +772,9 @@ def place_order(
 
     if not order:
         raise HTTPException(404, "Invalid confirmation ID")
+
+    if verification_needed(db, current_user):
+        raise HTTPException(403, "Verify your email or phone on My Account before ordering.")
 
     if order.status != "PREVIEWED":
         raise HTTPException(
@@ -887,7 +896,7 @@ def delivery_availability(
     dishes = [item.dish for item in get_or_create_cart(db, current_user.id).items if item.dish]
     results = []
     for restaurant in {d.restaurant.id: d.restaurant for d in dishes}.values():
-        if by_distance(restaurant, address):
+        if is_located(restaurant):
             results.append(check_distance(restaurant, address))
             continue
         try:

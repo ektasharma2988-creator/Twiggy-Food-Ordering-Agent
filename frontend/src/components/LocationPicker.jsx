@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { apiRequest } from '../api'
 import { getPosition } from '../geo'
+
+const PinPicker = lazy(() => import('./PinPicker'))
 
 // Choose a place: device GPS, or search for any Indian city or locality.
 // Used on the login page only. Saving is up to the caller.
@@ -9,6 +11,8 @@ function LocationPicker({ onChoose }) {
   const [result, setResult] = useState({ query: '', places: [], error: '' })
   const [status, setStatus] = useState('')
   const [locating, setLocating] = useState(false)
+  const [showMap, setShowMap] = useState(false)
+  const [pin, setPin] = useState(null)
   const query = text.trim()
 
   useEffect(() => {
@@ -24,6 +28,17 @@ function LocationPicker({ onChoose }) {
       clearTimeout(timer)
     }
   }, [query])
+
+  async function pickOnMap(point) {
+    setPin(point)
+    setStatus('Looking up that point...')
+    try {
+      onChoose(await apiRequest(`/api/locations/reverse?lat=${point.latitude}&lng=${point.longitude}`))
+      setStatus('')
+    } catch (error) {
+      setStatus(error.message)
+    }
+  }
 
   async function locate() {
     setLocating(true)
@@ -52,7 +67,7 @@ function LocationPicker({ onChoose }) {
         onChange={(event) => setText(event.target.value)}
         // Enter must not submit the login form around this picker.
         onKeyDown={(event) => event.key === 'Enter' && event.preventDefault()}
-        placeholder="Or search city or locality, e.g. Niz"
+        placeholder="City, locality or PIN, e.g. Niz"
         aria-label="Search city or locality"
         className="mt-3 w-full rounded-xl border p-3 outline-none focus:border-orange-500"
       />
@@ -76,6 +91,17 @@ function LocationPicker({ onChoose }) {
           ))}
           {result.places.length === 0 && <li className="py-3 text-sm">{result.error || 'No matching Indian places.'}</li>}
         </ul>
+      )}
+      <button type="button" onClick={() => setShowMap((value) => !value)} className="mt-3 text-sm font-bold text-orange-700 underline">
+        {showMap ? 'Hide map' : 'Choose on a map'}
+      </button>
+      {showMap && (
+        <div className="mt-2">
+          <p className="mb-1 text-xs text-stone-600">Zoom in and tap your area.</p>
+          <Suspense fallback={<p className="text-sm">Loading map...</p>}>
+            <PinPicker pin={pin} onChange={pickOnMap} />
+          </Suspense>
+        </div>
       )}
       {status && <p className="mt-2 text-sm text-red-700" role="status">{status}</p>}
       <p className="mt-2 text-xs text-stone-500">Place search uses OpenStreetMap data through Photon.</p>

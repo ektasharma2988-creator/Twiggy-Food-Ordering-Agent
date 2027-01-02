@@ -8,6 +8,28 @@ from urllib.request import Request, urlopen
 
 PHOTON_URL = os.getenv("PHOTON_URL", "https://photon.komoot.io").rstrip("/")
 INDIA_BBOX = "68.1,6.5,97.4,35.7"
+# Used only for complete PIN codes; its policy does not allow autocomplete.
+NOMINATIM_URL = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org").rstrip("/")
+
+
+def _pin_places(pin: str) -> tuple:
+    params = {"postalcode": pin, "countrycodes": "in", "format": "jsonv2", "addressdetails": 1, "limit": 5}
+    request = Request(f"{NOMINATIM_URL}/search?{urlencode(params)}",
+                      headers={"User-Agent": "Twiggy-Food-Ordering/1.0"})
+    with urlopen(request, timeout=8) as response:
+        found = json.load(response)
+    places = []
+    for item in found:
+        address = item.get("address", {})
+        city = next((address[k] for k in ("city", "town", "village", "county", "state_district") if address.get(k)), "")
+        locality = address.get("suburb") or address.get("neighbourhood") or city
+        state = address.get("state", "")
+        parts = [p for p in dict.fromkeys((pin, locality, city, state)) if p]
+        places.append({
+            "label": ", ".join(parts), "locality": locality, "city": city, "state": state,
+            "postal_code": pin, "latitude": float(item["lat"]), "longitude": float(item["lon"]),
+        })
+    return tuple(places)
 
 
 def haversine_km(lat1, lng1, lat2, lng2) -> float:
@@ -55,6 +77,8 @@ def _place(feature: dict) -> dict | None:
 
 @lru_cache(maxsize=500)
 def search_places(query: str) -> tuple:
+    if len(query.strip()) == 6 and query.strip().isdigit():
+        return _pin_places(query.strip())
     features = _request("/api/", {"q": query, "limit": 15, "lang": "en", "bbox": INDIA_BBOX})
     places, seen = [], set()
     for feature in features:

@@ -44,6 +44,7 @@ class DeliveryAddressCreate(BaseModel):
     address_line1: str = Field(min_length=1, max_length=250)
     address_line2: str = Field(min_length=2, max_length=250)
     landmark: Optional[str] = Field(default="", max_length=150)
+    building: Optional[str] = Field(default="", max_length=150)
 
     city: str = Field(min_length=2, max_length=100)
     state: str = Field(min_length=2, max_length=100)
@@ -82,6 +83,7 @@ class DeliveryAddressUpdate(BaseModel):
     address_line1: Optional[str] = Field(default=None, min_length=1, max_length=250)
     address_line2: Optional[str] = Field(default=None, min_length=2, max_length=250)
     landmark: Optional[str] = Field(default=None, max_length=150)
+    building: Optional[str] = Field(default=None, max_length=150)
 
     city: Optional[str] = Field(default=None, min_length=2, max_length=100)
     state: Optional[str] = Field(default=None, min_length=2, max_length=100)
@@ -110,6 +112,7 @@ class DeliveryAddressResponse(BaseModel):
     address_line1: str
     address_line2: str
     landmark: str
+    building: str = ""
 
     city: str
     state: str

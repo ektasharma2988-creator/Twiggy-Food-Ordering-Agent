@@ -31,6 +31,8 @@ function App() {
   const [selectedCategory, setSelectedCategory] = useState('All')
   // The saved location: undefined until loaded, then { location, city }.
   const [place, setPlace] = useState(undefined)
+  // Delivery address Genie searches around; empty means the saved location.
+  const [genieAddress, setGenieAddress] = useState('')
 
   const [user, setUser] = useState(null)
   const [sessionLoading, setSessionLoading] = useState(true)
@@ -123,7 +125,7 @@ function App() {
   }
 
   // Successful login or signup
-  async function handleAuthSuccess(loggedInUser, newPlace) {
+  async function handleAuthSuccess(loggedInUser, newPlace, isNew = false) {
     let saved
     try {
       saved = newPlace
@@ -134,7 +136,10 @@ function App() {
     }
     setUser(loggedInUser)
     handlePlaceSaved(saved)
-    navigate(saved.location ? '/restaurants' : '/login')
+    // A new account is offered verification first, when codes are set up.
+    const offer = isNew
+      && await apiRequest('/api/auth/code-channels').then((r) => r.channels.length > 0).catch(() => false)
+    navigate(offer ? '/account' : saved.location ? '/restaurants' : '/login')
   }
 
   // Logout
@@ -143,6 +148,7 @@ function App() {
 
     setUser(null)
     setPlace(undefined)
+    setGenieAddress('')
     setSelectedRestaurant(null)
 
     setSearch('')
@@ -186,6 +192,7 @@ function App() {
           message,
           radius_km: Number(localStorage.getItem('twiggy_radius')) || 5,
           cuisine: selectedCategory,
+          address_id: genieAddress ? Number(genieAddress) : null,
         }),
       })
 
@@ -373,6 +380,8 @@ function App() {
               user ? (
                 <Genie
                   city={place?.location?.label || user.city}
+                  addressId={genieAddress}
+                  setAddressId={setGenieAddress}
                   messages={genieMessages}
                   message={genieMessage}
                   setMessage={setGenieMessage}

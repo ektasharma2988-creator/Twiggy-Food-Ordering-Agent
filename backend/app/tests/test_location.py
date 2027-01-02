@@ -98,6 +98,7 @@ class LocationTests(unittest.TestCase):
         address = self.client.post("/api/addresses", json={
             "recipient_name": "Asha", "phone": "9876543210", "address_line1": "1-2",
             "address_line2": "Test Road", "city": "Nizamabad", "state": "Telangana", "postal_code": "503001",
+            "latitude": 18.6725, "longitude": 78.0941,
         }, headers=headers)
         self.assertLess(address.status_code, 300, address.text)
         preview = self.client.post("/api/orders/preview", json={"address_id": address.json()["id"]}, headers=headers)

@@ -23,6 +23,7 @@ from backend.app.api.routes import router
 # Location router
 from backend.app.api.location_routes import router as location_router
 from backend.app.api.tracking_routes import router as tracking_router
+from backend.app.api.verification_routes import router as verification_router
 
 # Customer authentication router
 from backend.app.api.auth_routes import router as auth_router, eval_router
@@ -107,6 +108,7 @@ app.include_router(tracking_router)
 
 # Customer authentication routes
 app.include_router(auth_router)
+app.include_router(verification_router)
 app.include_router(eval_router)
 
 # Genie AI routes

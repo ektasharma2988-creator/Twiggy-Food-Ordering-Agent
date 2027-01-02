@@ -67,6 +67,52 @@ class AddressPin(Base):
     longitude = Column(Float, nullable=True)
 
 
+class AddressDetail(Base):
+    __tablename__ = "address_details"
+
+    address_id = Column(Integer, ForeignKey("delivery_addresses.id", ondelete="CASCADE"), primary_key=True)
+    building = Column(String, default="")
+
+
+class RestaurantDelivery(Base):
+    """How far one restaurant delivers, when it differs from the default."""
+
+    __tablename__ = "restaurant_delivery"
+
+    restaurant_id = Column(Integer, ForeignKey("restaurants.id", ondelete="CASCADE"), primary_key=True)
+    radius_km = Column(Float, nullable=False)
+
+
+class OrderCharge(Base):
+    __tablename__ = "order_charges"
+
+    order_id = Column(Integer, ForeignKey("orders.id", ondelete="CASCADE"), primary_key=True)
+    subtotal = Column(Float, nullable=False)
+    delivery_fee = Column(Float, nullable=False)
+    tax = Column(Float, nullable=False)
+
+
+class AccountPhone(Base):
+    __tablename__ = "account_phones"
+
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    phone = Column(String, nullable=False, index=True)
+    verified = Column(Boolean, nullable=False, default=False)
+
+
+class OtpCode(Base):
+    __tablename__ = "otp_codes"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    channel = Column(String, nullable=False)
+    destination = Column(String, nullable=False)
+    code_hash = Column(String, nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
+    used = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime(timezone=True), nullable=False)
+
+
 class OrderEvent(Base):
     """When an order reached each status."""
 
@@ -145,6 +191,17 @@ class DeliveryAddress(Base):
     )
 
     # The map pin lives in its own table so existing databases need no migration.
+    detail = relationship("AddressDetail", uselist=False, cascade="all, delete-orphan", lazy="joined")
+
+    @property
+    def building(self):
+        return (self.detail.building if self.detail else "") or ""
+
+    @building.setter
+    def building(self, value):
+        self.detail = self.detail or AddressDetail()
+        self.detail.building = value or ""
+
     pin = relationship("AddressPin", uselist=False, cascade="all, delete-orphan", lazy="joined")
 
     def _set_pin(self, field, value):
@@ -201,6 +258,8 @@ class Restaurant(Base):
     longitude = Column(Float, nullable=True)
     tags = Column(JSON, default=list)
     is_sample = Column(Boolean, default=True)
+
+    delivery = relationship("RestaurantDelivery", uselist=False, cascade="all, delete-orphan", lazy="selectin")
 
     dishes = relationship(
         "Dish",

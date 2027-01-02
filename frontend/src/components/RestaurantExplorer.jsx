@@ -34,6 +34,9 @@ function Cards({ restaurants, selectedCategory, maxPrice }) {
               <div className="flex flex-1 flex-col p-5">
                 <h3 className="text-xl font-bold">
                   {restaurant.name}
+                  {restaurant.is_sample && !restaurant.is_demo && (
+                    <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs">Sample</span>
+                  )}
                   {restaurant.is_demo && (
                     <span className="ml-2 rounded-full bg-stone-200 px-2 py-0.5 text-xs">Demo</span>
                   )}
@@ -235,20 +238,24 @@ function RestaurantExplorer({
 
       {!loading && !error && (
         <>
-          <Heading title={`Within ${radius} km of you`} count={measured.length} />
-          {measured.length > 0 ? (
-            <Cards restaurants={measured} selectedCategory={selectedCategory} maxPrice={maxPrice} />
-          ) : (
-            <p className="rounded-2xl bg-white p-8 text-center text-stone-500">
-              No {what}restaurants you can order from within {radius} km match these filters.
+          {restaurants.length === 0 && (
+            <p className="rounded-2xl bg-white p-8 text-center text-stone-600">
+              No {what}restaurants deliver to {location.label} within {radius} km with these filters.
             </p>
+          )}
+
+          {measured.length > 0 && (
+            <>
+              <Heading title={`Within ${radius} km of you`} count={measured.length} />
+              <Cards restaurants={measured} selectedCategory={selectedCategory} maxPrice={maxPrice} />
+            </>
           )}
 
           {unmeasured.length > 0 && (
             <div className="mt-10">
-              <Heading title={`Order in ${city}`} count={unmeasured.length} />
+              <Heading title={`Sample restaurants in ${city}`} count={unmeasured.length} />
               <p className="mb-4 text-sm text-stone-600">
-                Distance not available for these, so the distance filter does not apply.
+                Made-up listings for trying the app. They have no location, so the distance filter does not apply.
               </p>
               <Cards restaurants={unmeasured} selectedCategory={selectedCategory} maxPrice={maxPrice} />
             </div>

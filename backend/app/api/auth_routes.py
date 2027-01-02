@@ -1,4 +1,5 @@
 import os
+import time
 
 from uuid import uuid4
 
@@ -27,6 +28,9 @@ from backend.app.schemas.auth import (
     ProfileUpdateRequest
 )
 
+
+# Recent failures per email. Kept in memory, so it resets on restart.
+FAILED_LOGINS: dict[str, list[float]] = {}
 
 router = APIRouter(
     prefix="/api/auth",
@@ -205,6 +209,9 @@ def login_customer(
     db: Session = Depends(get_db)
 ):
     normalized_email = str(request.email).strip().lower()
+    failures = [t for t in FAILED_LOGINS.get(normalized_email, []) if time.monotonic() - t < 900]
+    if len(failures) >= 10:
+        raise HTTPException(429, "Too many failed attempts. Try again in 15 minutes.")
 
     customer = (
         db.query(User)
@@ -220,6 +227,7 @@ def login_customer(
             customer.password_hash
         )
     ):
+        FAILED_LOGINS[normalized_email] = failures + [time.monotonic()]
         raise HTTPException(
             status_code=401,
             detail="Incorrect email or password."
@@ -231,6 +239,7 @@ def login_customer(
             detail="This customer account is inactive."
         )
 
+    FAILED_LOGINS.pop(normalized_email, None)
     access_token = create_access_token(customer.id)
 
     return TokenResponse(

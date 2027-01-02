@@ -1,4 +1,5 @@
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import Verification from '../components/Verification'
 import { dietLabels } from '../diet'
 
 function Account({ user, place, onLogout }) {
@@ -53,6 +54,8 @@ function Account({ user, place, onLogout }) {
               {user?.email || 'Not available'}
             </p>
           </div>
+
+          <Verification />
 
           {/* Location, changed only on the login page */}
           <div className="rounded-xl bg-orange-50 p-5">

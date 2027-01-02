@@ -13,8 +13,9 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.auth_routes import get_optional_user
 from backend.app.core.database import get_db
+from backend.app.core.delivery import check_delivery, is_located
 from backend.app.core.location import serving_city
-from backend.app.models.entities import SavedLocation
+from backend.app.models.entities import DeliveryAddress, Restaurant, SavedLocation
 from backend.app.core.cities import city_mentioned, normalize_city
 from backend.app.core.diet import dish_allowed
 
@@ -91,6 +92,8 @@ class ChatRequest(BaseModel):
     # Filters chosen on the restaurants page. The place comes from the account.
     radius_km: float = Field(default=5, gt=0, le=10)
     cuisine: str = Field(default="", max_length=50)
+    # A saved delivery address to search around instead of the login location.
+    address_id: int | None = None
 
 
 class ChatResponse(BaseModel):
@@ -105,6 +108,27 @@ def chat_city(message, user):
     """A city named in the message wins, then the customer's saved city."""
     saved = (normalize_city(user.city) or user.city) if user else None
     return city_mentioned(message) or saved or DEFAULT_CITY
+
+
+def address_place(address):
+    """A delivery address in the shape of a saved location, or None without a pin."""
+    if address.latitude is None:
+        raise HTTPException(422, "Add a map pin to that address first.")
+    return SavedLocation(
+        label=f"{address.label} ({address.city})", locality=address.address_line2, city=address.city,
+        state=address.state, latitude=address.latitude, longitude=address.longitude,
+    )
+
+
+def deliverable(data, address, db):
+    """Drop measured restaurants that cannot reach the address."""
+    def reaches(item):
+        restaurant = db.get(Restaurant, item["restaurant"]["id"])
+        if not restaurant or not is_located(restaurant):
+            return True
+        return check_delivery(restaurant, address)["available"]
+
+    return [item for item in data if reaches(item)]
 
 
 def chat_area(message, user, saved, radius_km):
@@ -295,8 +319,17 @@ def chat(
 
     # Step 1: Fetch actual Twiggy database records
     saved = db.get(SavedLocation, user.id) if user else None
+    if user and request.address_id is not None:
+        address = db.get(DeliveryAddress, request.address_id)
+        if not address or address.user_id != user.id:
+            raise HTTPException(404, "Delivery address not found")
+        saved = address_place(address)
+    else:
+        address = None
     city, near = chat_area(request.message, user, saved, request.radius_km)
     twiggy_data = apply_preferences(get_twiggy_data(city, near), user)
+    if address is not None and near:
+        twiggy_data = deliverable(twiggy_data, address, db)
     if near:
         city = f"within {request.radius_km:g} km of {saved.label}, plus unmeasured listings in {city}"
 

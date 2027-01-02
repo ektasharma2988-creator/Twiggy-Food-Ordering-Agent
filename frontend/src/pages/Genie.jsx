@@ -1,9 +1,12 @@
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { apiRequest } from '../api'
 import Doodle from '../components/Doodle'
 
 function Genie({
   city,
+  addressId,
+  setAddressId,
   messages,
   message,
   setMessage,
@@ -17,6 +20,13 @@ function Genie({
   const recorderRef = useRef(null)
   const streamRef = useRef(null)
   const chunksRef = useRef([])
+  const [addresses, setAddresses] = useState([])
+
+  useEffect(() => {
+    apiRequest('/api/addresses')
+      .then((list) => setAddresses(list.filter((item) => item.latitude !== null)))
+      .catch(() => {})
+  }, [])
 
   async function uploadRecording(blob) {
     if (!blob.size) {
@@ -151,6 +161,18 @@ function Genie({
           )}
         </div>
 
+        {addresses.length > 0 && (
+          <label className="flex items-center gap-2 border-t border-stone-200 bg-white px-5 pt-3 text-sm font-semibold">
+            Deliver to
+            <select value={addressId} onChange={(event) => setAddressId(event.target.value)} className="min-w-0 flex-1 rounded-lg border p-2">
+              <option value="">My saved location</option>
+              {addresses.map((item) => (
+                <option key={item.id} value={item.id}>{item.label}, {item.city}</option>
+              ))}
+            </select>
+          </label>
+        )}
+
         <form
           onSubmit={onSend}
           className="flex gap-3 border-t border-stone-200 bg-white p-5"
@@ -191,7 +213,7 @@ function Genie({
       )}
 
       <p className="mt-5 text-center text-sm text-stone-500">
-        Genie searches {city} unless you name another Twiggy city.
+        Genie searches around {addresses.find((a) => String(a.id) === addressId)?.city || city} unless you name another city.
       </p>
     </div>
   )

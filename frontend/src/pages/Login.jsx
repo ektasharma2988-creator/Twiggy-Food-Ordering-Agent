@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { apiRequest, saveSession } from '../api'
+import CodeLogin from '../components/CodeLogin'
 import LocationPicker from '../components/LocationPicker'
 import { dietLabels } from '../diet'
 
@@ -153,7 +154,7 @@ function Login({ mode, user, place, onSuccess, onPlaceSaved }) {
 
       saveSession(result)
       // A location picked while logging in replaces the saved one.
-      await onSuccess(result.user, isSignup ? null : picked)
+      await onSuccess(result.user, isSignup ? null : picked, isSignup)
     } catch (err) {
       setError(err.message)
       setLoading(false)
@@ -268,6 +269,8 @@ function Login({ mode, user, place, onSuccess, onPlaceSaved }) {
                 : 'Login'}
           </button>
         </form>
+
+        {activeMode === 'login' && <CodeLogin onSuccess={(account) => onSuccess(account, picked)} />}
 
         <p className="mt-6 text-center text-sm text-stone-600">
           {activeMode === 'signup'

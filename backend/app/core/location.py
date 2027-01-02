@@ -22,6 +22,8 @@ def serving_city(place) -> str:
 
 def store_location(db, user, place) -> None:
     """Save the place on the account. The caller commits."""
+    # A new account must be inserted before its location: Postgres checks the key.
+    db.flush()
     saved = db.get(SavedLocation, user.id) or SavedLocation(user_id=user.id)
     for field in FIELDS:
         setattr(saved, field, getattr(place, field))

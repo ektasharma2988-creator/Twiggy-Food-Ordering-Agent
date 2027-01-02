@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from 'react'
-import NearbyRestaurants from '../components/NearbyRestaurants'
 import RestaurantExplorer from '../components/RestaurantExplorer'
 
 const categories = [
@@ -95,12 +94,6 @@ function Restaurants({
             diet={diet}
           />
 
-          <NearbyRestaurants
-            origin={location}
-            radius={radius}
-            search={search}
-            category={selectedCategory}
-          />
     </div>
   )
 }

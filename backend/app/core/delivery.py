@@ -18,6 +18,10 @@ def is_located(restaurant) -> bool:
     )
 
 
+def delivery_radius(restaurant) -> float:
+    return restaurant.delivery.radius_km if restaurant.delivery else MAX_DELIVERY_KM
+
+
 def check_delivery(restaurant, address) -> dict:
     """Distance and estimated time from a located restaurant to an address pin."""
     result = {"restaurant": restaurant.name, "available": False, "distance_km": None, "eta_minutes": None}
@@ -25,8 +29,9 @@ def check_delivery(restaurant, address) -> dict:
         return {**result, "detail": "Add a map pin to this address to check delivery."}
     distance = haversine_km(restaurant.latitude, restaurant.longitude, address.latitude, address.longitude)
     result["distance_km"] = round(distance, 2)
-    if distance > MAX_DELIVERY_KM:
-        return {**result, "detail": f"{restaurant.name} delivers up to {MAX_DELIVERY_KM} km."}
+    limit = delivery_radius(restaurant)
+    if distance > limit:
+        return {**result, "detail": f"{restaurant.name} delivers up to {limit:g} km."}
     return {
         **result,
         "available": True,

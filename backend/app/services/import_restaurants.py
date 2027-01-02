@@ -8,7 +8,7 @@ import csv
 import sys
 
 from backend.app.core.database import SessionLocal, init_db
-from backend.app.models.entities import DeliveryCoverage, Dish, Restaurant
+from backend.app.models.entities import DeliveryCoverage, Dish, Restaurant, RestaurantDelivery
 
 
 def _yes(value):
@@ -39,6 +39,12 @@ def import_files(db, restaurants_path, dishes_path):
         restaurant.avg_prep_minutes = int(row.get("avg_prep_minutes") or 20)
         restaurant.phone = row.get("phone", "")
         restaurant.is_sample = False
+        if row.get("delivery_radius_km"):
+            radius = float(row["delivery_radius_km"])
+            if not 0 < radius <= 10:
+                raise ValueError(f"{row['name']}: delivery_radius_km must be above 0 and at most 10")
+            restaurant.delivery = restaurant.delivery or RestaurantDelivery()
+            restaurant.delivery.radius_km = radius
         db.add(restaurant)
         db.flush()
 
